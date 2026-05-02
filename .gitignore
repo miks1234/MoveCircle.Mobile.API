@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+.dotnet-home/
+*.user
+*.suo
+*.rsuser
+TestResults/
+artifacts/
+*.log

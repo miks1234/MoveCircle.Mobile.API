@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MoveCircle.Api/MoveCircle.Api.csproj" />
+    <Project Path="src/MoveCircle.Infrastructure.SqlServer/MoveCircle.Infrastructure.SqlServer.csproj" />
+    <Project Path="src/MoveCircle.SharedKernel/MoveCircle.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Events/">
+    <Project Path="src/Modules/Events/MoveCircle.Modules.Events/MoveCircle.Modules.Events.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Notifications/">
+    <Project Path="src/Modules/Notifications/MoveCircle.Modules.Notifications/MoveCircle.Modules.Notifications.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Posts/">
+    <Project Path="src/Modules/Posts/MoveCircle.Modules.Posts/MoveCircle.Modules.Posts.csproj" />
+  </Folder>
+</Solution>

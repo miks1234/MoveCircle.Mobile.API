@@ -1,0 +1,24 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace MoveCircle.Modules.Events.Infrastructure.Persistence.Entities
+{
+    public class EventEntity
+    {
+        public Guid Id { get; set; }
+        public Guid OrganizerId { get; set; }
+        public string Title { get; set; }
+        public string? Description { get; set; }
+        public string Visibility { get; set; }
+        public Guid? GroupId { get; set; }
+        public string? LocationName { get; set; }
+        public DateTimeOffset StartsAtUtc { get; set; }
+        public DateTimeOffset EndsAtUtc { get; set; }
+        public int? Capacity { get; set; }
+        public DateTimeOffset CreatedAtUtc { get; set; }
+        public bool IsCancelled { get; set; }
+
+        public ICollection<EventParticipantEntity> Participants { get; set; } = new List<EventParticipantEntity>();
+    }
+}
