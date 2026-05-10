@@ -2,6 +2,8 @@ using Microsoft.OpenApi;
 using MoveCircle.Infrastructure.SqlServer;
 using MoveCircle.Modules.Events;
 using MoveCircle.Modules.Events.Infrastructure;
+using MoveCircle.Modules.Groups;
+using MoveCircle.Modules.Groups.Infrastructure;
 using MoveCircle.Modules.Notifications;
 using MoveCircle.Modules.Notifications.Infrastructure;
 using MoveCircle.Modules.Posts;
@@ -43,6 +45,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddSqlServerInfrastructure(builder.Configuration);
 builder.Services.AddPostsModule(defaultConnectionString);
 builder.Services.AddEventsModule(defaultConnectionString);
+builder.Services.AddGroupsModule(defaultConnectionString);
 builder.Services.AddNotificationsModule(defaultConnectionString);
 builder.Services.AddUsersModule(defaultConnectionString, builder.Configuration);
 
@@ -82,6 +85,7 @@ app.MapGet("/health", () => Results.Ok(new
 
 app.MapPostsModule();
 app.MapEventsModule();
+app.MapGroupsModule();
 app.MapNotificationsModule();
 app.MapUsersModule();
 

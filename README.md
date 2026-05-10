@@ -10,6 +10,7 @@ The solution is organized around independently owned modules that are composed b
 - `src/MoveCircle.Infrastructure.SqlServer` - SQL Server connection factory and database initialization.
 - `src/MoveCircle.SharedKernel` - small shared primitives that are safe for modules to depend on.
 - `src/Modules/Events/MoveCircle.Modules.Events` - public and group events that app users can join.
+- `src/Modules/Groups/MoveCircle.Modules.Groups` - activity groups, memberships, admins, and join approvals.
 - `src/Modules/Notifications/MoveCircle.Modules.Notifications` - user notifications and read state.
 - `src/Modules/Posts/MoveCircle.Modules.Posts` - the first feature module for social posts.
 - `src/Modules/Users/MoveCircle.Modules.Users` - sign-up, password setup, sign-in, password reset, and email confirmation.
@@ -65,6 +66,10 @@ For local testing, sign-up returns the `setPasswordToken` and setup URL that a S
 
 Password rules are configured under `Users:Password` in appsettings.
 
+## Authentication
+
+All module endpoints outside `Users` require bearer authentication. Sign in with `POST /api/v1/users/sign-in`, then paste the returned `sessionToken` into Swagger's **Authorize** dialog as the bearer token value.
+
 ## Posts API
 
 - `GET /api/v1/posts`
@@ -79,6 +84,21 @@ Password rules are configured under `Users:Password` in appsettings.
 - `POST /api/v1/events/{id}/join`
 
 Events can be `Public` or `Group`. Group events require a `groupId`.
+
+## Groups API
+
+- `GET /api/v1/groups?activity=Running`
+- `GET /api/v1/groups/my`
+- `GET /api/v1/groups/{id}`
+- `POST /api/v1/groups`
+- `POST /api/v1/groups/{id}/join`
+- `GET /api/v1/groups/{id}/members`
+- `GET /api/v1/groups/{id}/join-requests`
+- `POST /api/v1/groups/{id}/join-requests/{userId}/approve`
+- `POST /api/v1/groups/{id}/join-requests/{userId}/reject`
+- `POST /api/v1/groups/{id}/admins/{userId}`
+
+Groups support multiple activities such as `Running`, `Cycling`, and `Hiking`. The group creator is added as an `Admin`; admins can approve/reject join requests and promote active members to admin.
 
 ## Notifications API
 

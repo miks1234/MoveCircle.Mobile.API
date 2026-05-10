@@ -8,6 +8,9 @@
   <Folder Name="/src/Modules/Events/">
     <Project Path="src/Modules/Events/MoveCircle.Modules.Events/MoveCircle.Modules.Events.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Groups/">
+    <Project Path="src/Modules/Groups/MoveCircle.Modules.Groups/MoveCircle.Modules.Groups.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Notifications/">
     <Project Path="src/Modules/Notifications/MoveCircle.Modules.Notifications/MoveCircle.Modules.Notifications.csproj" />
   </Folder>
