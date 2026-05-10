@@ -1,4 +1,4 @@
-namespace MoveCircle.Modules.Groups.Application;
+namespace MoveCircle.SharedKernel.Groups;
 
 public interface IGroupMembershipReader
 {

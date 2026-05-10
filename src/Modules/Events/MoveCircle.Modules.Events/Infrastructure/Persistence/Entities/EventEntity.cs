@@ -13,6 +13,11 @@ namespace MoveCircle.Modules.Events.Infrastructure.Persistence.Entities
         public string Visibility { get; set; } = string.Empty;
         public Guid? GroupId { get; set; }
         public string? LocationName { get; set; }
+        public string? StartingLocationName { get; set; }
+        public decimal? StartingLatitude { get; set; }
+        public decimal? StartingLongitude { get; set; }
+        public string? StartingLocationAddress { get; set; }
+        public string? RouteGeoJson { get; set; }
         public DateTimeOffset StartsAtUtc { get; set; }
         public DateTimeOffset EndsAtUtc { get; set; }
         public int? Capacity { get; set; }

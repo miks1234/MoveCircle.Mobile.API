@@ -6,6 +6,9 @@ public sealed class Event : Entity<Guid>
 {
     private const int MaxDescriptionLength = 2_000;
     private const int MaxLocationNameLength = 160;
+    private const int MaxRouteGeoJsonLength = 15_000;
+    private const int MaxStartingLocationAddressLength = 300;
+    private const int MaxStartingLocationNameLength = 160;
     private const int MaxTitleLength = 120;
 
     private Event(
@@ -16,6 +19,8 @@ public sealed class Event : Entity<Guid>
         EventVisibility visibility,
         Guid? groupId,
         string? locationName,
+        EventLocation? startingLocation,
+        string? routeGeoJson,
         DateTimeOffset startsAtUtc,
         DateTimeOffset endsAtUtc,
         int? capacity,
@@ -30,6 +35,8 @@ public sealed class Event : Entity<Guid>
         Visibility = visibility;
         GroupId = groupId;
         LocationName = locationName;
+        StartingLocation = startingLocation;
+        RouteGeoJson = routeGeoJson;
         StartsAtUtc = startsAtUtc;
         EndsAtUtc = endsAtUtc;
         Capacity = capacity;
@@ -50,6 +57,10 @@ public sealed class Event : Entity<Guid>
 
     public string? LocationName { get; }
 
+    public EventLocation? StartingLocation { get; }
+
+    public string? RouteGeoJson { get; }
+
     public DateTimeOffset StartsAtUtc { get; }
 
     public DateTimeOffset EndsAtUtc { get; }
@@ -69,6 +80,8 @@ public sealed class Event : Entity<Guid>
         EventVisibility visibility,
         Guid? groupId,
         string? locationName,
+        EventLocation? startingLocation,
+        string? routeGeoJson,
         DateTimeOffset startsAtUtc,
         DateTimeOffset endsAtUtc,
         int? capacity,
@@ -82,6 +95,7 @@ public sealed class Event : Entity<Guid>
         ValidateSchedule(startsAtUtc, endsAtUtc);
         ValidateCapacity(capacity);
         ValidateVisibility(visibility, groupId);
+        ValidateRoute(startingLocation, routeGeoJson);
 
         return new Event(
             Guid.CreateVersion7(),
@@ -91,6 +105,8 @@ public sealed class Event : Entity<Guid>
             visibility,
             groupId,
             NormalizeOptional(locationName, nameof(locationName), MaxLocationNameLength),
+            NormalizeStartingLocation(startingLocation),
+            NormalizeOptional(routeGeoJson, nameof(routeGeoJson), MaxRouteGeoJsonLength),
             startsAtUtc,
             endsAtUtc,
             capacity,
@@ -107,6 +123,8 @@ public sealed class Event : Entity<Guid>
         EventVisibility visibility,
         Guid? groupId,
         string? locationName,
+        EventLocation? startingLocation,
+        string? routeGeoJson,
         DateTimeOffset startsAtUtc,
         DateTimeOffset endsAtUtc,
         int? capacity,
@@ -122,6 +140,8 @@ public sealed class Event : Entity<Guid>
             visibility,
             groupId,
             locationName,
+            startingLocation,
+            routeGeoJson,
             startsAtUtc,
             endsAtUtc,
             capacity,
@@ -162,6 +182,51 @@ public sealed class Event : Entity<Guid>
         {
             throw new ArgumentException("Public events cannot have a group id.", nameof(groupId));
         }
+
+        if (visibility is EventVisibility.Private && groupId is not null)
+        {
+            throw new ArgumentException("Private user events cannot have a group id.", nameof(groupId));
+        }
+    }
+
+    private static void ValidateRoute(EventLocation? startingLocation, string? routeGeoJson)
+    {
+        if (startingLocation is not null)
+        {
+            if ((startingLocation.Latitude is null) != (startingLocation.Longitude is null))
+            {
+                throw new ArgumentException("Starting latitude and longitude must be supplied together.", nameof(startingLocation));
+            }
+
+            if (startingLocation.Latitude is < -90 or > 90)
+            {
+                throw new ArgumentException("Starting latitude must be between -90 and 90.", nameof(startingLocation));
+            }
+
+            if (startingLocation.Longitude is < -180 or > 180)
+            {
+                throw new ArgumentException("Starting longitude must be between -180 and 180.", nameof(startingLocation));
+            }
+        }
+
+        if (routeGeoJson?.Length > MaxRouteGeoJsonLength)
+        {
+            throw new ArgumentException($"Route GeoJSON cannot exceed {MaxRouteGeoJsonLength} characters.", nameof(routeGeoJson));
+        }
+    }
+
+    private static EventLocation? NormalizeStartingLocation(EventLocation? startingLocation)
+    {
+        if (startingLocation is null)
+        {
+            return null;
+        }
+
+        return new EventLocation(
+            NormalizeRequired(startingLocation.Name, nameof(startingLocation.Name), MaxStartingLocationNameLength),
+            startingLocation.Latitude,
+            startingLocation.Longitude,
+            NormalizeOptional(startingLocation.Address, nameof(startingLocation.Address), MaxStartingLocationAddressLength));
     }
 
     private static string NormalizeRequired(string value, string parameterName, int maxLength)

@@ -52,6 +52,16 @@ internal sealed class EfEventRepository : IEventRepository
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
+    public Task<bool> IsParticipantAsync(
+        Guid eventId,
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        return dbContext.EventParticipants.AnyAsync(
+            participant => participant.EventId == eventId && participant.UserId == userId,
+            cancellationToken);
+    }
+
     public async Task<EventJoinResult> JoinAsync(
         Guid eventId,
         Guid userId,
@@ -108,6 +118,11 @@ internal sealed class EfEventRepository : IEventRepository
             Visibility = appEvent.Visibility.ToString(),
             GroupId = appEvent.GroupId,
             LocationName = appEvent.LocationName,
+            StartingLocationName = appEvent.StartingLocation?.Name,
+            StartingLatitude = appEvent.StartingLocation?.Latitude,
+            StartingLongitude = appEvent.StartingLocation?.Longitude,
+            StartingLocationAddress = appEvent.StartingLocation?.Address,
+            RouteGeoJson = appEvent.RouteGeoJson,
             StartsAtUtc = appEvent.StartsAtUtc,
             EndsAtUtc = appEvent.EndsAtUtc,
             Capacity = appEvent.Capacity,
@@ -126,6 +141,14 @@ internal sealed class EfEventRepository : IEventRepository
             Enum.Parse<EventVisibility>(entity.Visibility),
             entity.GroupId,
             entity.LocationName,
+            entity.StartingLocationName is null
+                ? null
+                : new EventLocation(
+                    entity.StartingLocationName,
+                    entity.StartingLatitude,
+                    entity.StartingLongitude,
+                    entity.StartingLocationAddress),
+            entity.RouteGeoJson,
             entity.StartsAtUtc,
             entity.EndsAtUtc,
             entity.Capacity,

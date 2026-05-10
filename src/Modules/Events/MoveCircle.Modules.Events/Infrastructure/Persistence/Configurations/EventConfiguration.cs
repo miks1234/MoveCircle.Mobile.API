@@ -28,6 +28,18 @@ namespace MoveCircle.Modules.Events.Infrastructure.Persistence.Configurations
             entity.Property(e => e.LocationName)
                   .HasMaxLength(160);
 
+            entity.Property(e => e.StartingLocationName)
+                  .HasMaxLength(160);
+
+            entity.Property(e => e.StartingLatitude)
+                  .HasPrecision(9, 6);
+
+            entity.Property(e => e.StartingLongitude)
+                  .HasPrecision(9, 6);
+
+            entity.Property(e => e.StartingLocationAddress)
+                  .HasMaxLength(300);
+
             entity.Property(e => e.IsCancelled)
                   .HasDefaultValue(false);
 

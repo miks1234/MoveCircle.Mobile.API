@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MoveCircle.Infrastructure.SqlServer.Database;
 using MoveCircle.Modules.Groups.Application;
 using MoveCircle.Modules.Groups.Infrastructure.Persistence;
+using MoveCircle.SharedKernel.Groups;
 using MoveCircle.SharedKernel.Time;
 
 namespace MoveCircle.Modules.Groups.Infrastructure;

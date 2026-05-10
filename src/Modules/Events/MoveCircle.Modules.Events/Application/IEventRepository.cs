@@ -10,6 +10,11 @@ public interface IEventRepository
 
     Task AddAsync(Event appEvent, CancellationToken cancellationToken);
 
+    Task<bool> IsParticipantAsync(
+        Guid eventId,
+        Guid userId,
+        CancellationToken cancellationToken);
+
     Task<EventJoinResult> JoinAsync(
         Guid eventId,
         Guid userId,

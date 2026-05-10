@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using MoveCircle.Modules.Groups.Application;
 using MoveCircle.Modules.Groups.Domain;
+using MoveCircle.SharedKernel.Groups;
 using MoveCircle.SharedKernel.Time;
 
 namespace MoveCircle.Modules.Groups;

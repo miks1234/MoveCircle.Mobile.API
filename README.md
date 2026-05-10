@@ -83,7 +83,31 @@ All module endpoints outside `Users` require bearer authentication. Sign in with
 - `POST /api/v1/events`
 - `POST /api/v1/events/{id}/join`
 
-Events can be `Public` or `Group`. Group events require a `groupId`.
+Events can be `Public`, `Private`, or `Group`. Group events require a `groupId` and must be created by a group admin.
+
+Event creation supports a sensitive route/location section:
+
+```json
+{
+  "title": "Saturday long run",
+  "description": "Easy social pace.",
+  "visibility": "Group",
+  "groupId": "00000000-0000-0000-0000-000000000000",
+  "locationName": "Trailhead",
+  "startingLocation": {
+    "name": "Main gate",
+    "latitude": -33.9249,
+    "longitude": 18.4241,
+    "address": "Main Road"
+  },
+  "routeGeoJson": null,
+  "startsAtUtc": "2026-05-15T06:00:00Z",
+  "endsAtUtc": "2026-05-15T08:00:00Z",
+  "capacity": 20
+}
+```
+
+`locationName`, `startingLocation`, and `routeGeoJson` are returned for public events. For private/group events they are only returned when the caller is the organizer, has joined the event, or is an active member of the group.
 
 ## Groups API
 

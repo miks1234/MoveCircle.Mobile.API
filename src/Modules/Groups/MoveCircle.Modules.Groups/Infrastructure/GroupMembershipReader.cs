@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using MoveCircle.Modules.Groups.Application;
 using MoveCircle.Modules.Groups.Domain;
 using MoveCircle.Modules.Groups.Infrastructure.Persistence;
+using MoveCircle.SharedKernel.Groups;
 
 namespace MoveCircle.Modules.Groups.Infrastructure;
 
