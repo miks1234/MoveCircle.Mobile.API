@@ -1,30 +1,19 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
-using MoveCircle.Infrastructure.SqlServer.Database;
 using MoveCircle.Modules.Posts.Application;
 using MoveCircle.Modules.Posts.Domain;
-using MoveCircle.Modules.Posts.Infrastructure;
 using MoveCircle.SharedKernel.Time;
 
 namespace MoveCircle.Modules.Posts;
 
 public static class PostsModule
 {
-    public static IServiceCollection AddPostsModule(this IServiceCollection services)
-    {
-        services.AddSingleton<ISystemClock, SystemClock>();
-        services.AddScoped<IPostRepository, SqlPostRepository>();
-        services.AddSingleton<ISqlDatabaseInitializer, PostsDatabaseInitializer>();
-
-        return services;
-    }
-
     public static IEndpointRouteBuilder MapPostsModule(this IEndpointRouteBuilder endpoints)
     {
         var posts = endpoints.MapGroup("/api/v1/posts")
-            .WithTags("Posts");
+            .WithTags("Posts")
+            .RequireAuthorization();
 
         posts.MapGet("/", ListPostsAsync);
         posts.MapGet("/{id:guid}", GetPostByIdAsync);

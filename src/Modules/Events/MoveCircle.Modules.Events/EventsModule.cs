@@ -1,30 +1,19 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
-using MoveCircle.Infrastructure.SqlServer.Database;
 using MoveCircle.Modules.Events.Application;
 using MoveCircle.Modules.Events.Domain;
-using MoveCircle.Modules.Events.Infrastructure;
 using MoveCircle.SharedKernel.Time;
 
 namespace MoveCircle.Modules.Events;
 
 public static class EventsModule
 {
-    public static IServiceCollection AddEventsModule(this IServiceCollection services)
-    {
-        services.AddSingleton<ISystemClock, SystemClock>();
-        services.AddScoped<IEventRepository, SqlEventRepository>();
-        services.AddSingleton<ISqlDatabaseInitializer, EventsDatabaseInitializer>();
-
-        return services;
-    }
-
     public static IEndpointRouteBuilder MapEventsModule(this IEndpointRouteBuilder endpoints)
     {
         var events = endpoints.MapGroup("/api/v1/events")
-            .WithTags("Events");
+            .WithTags("Events")
+            .RequireAuthorization();
 
         events.MapGet("/", ListEventsAsync);
         events.MapGet("/{id:guid}", GetEventByIdAsync);

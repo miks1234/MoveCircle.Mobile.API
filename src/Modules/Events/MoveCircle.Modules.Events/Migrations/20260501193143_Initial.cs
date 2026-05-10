@@ -11,76 +11,75 @@ namespace MoveCircle.Modules.Events.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.EnsureSchema(
-                name: "events");
+            migrationBuilder.Sql("""
+                IF SCHEMA_ID(N'events') IS NULL
+                    EXEC(N'CREATE SCHEMA events');
 
-            migrationBuilder.CreateTable(
-                name: "Events",
-                schema: "events",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    OrganizerId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Title = table.Column<string>(type: "nvarchar(120)", maxLength: 120, nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
-                    Visibility = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
-                    GroupId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    LocationName = table.Column<string>(type: "nvarchar(160)", maxLength: 160, nullable: true),
-                    StartsAtUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
-                    EndsAtUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
-                    Capacity = table.Column<int>(type: "int", nullable: true),
-                    CreatedAtUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
-                    IsCancelled = table.Column<bool>(type: "bit", nullable: false, defaultValue: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Events", x => x.Id);
-                });
+                IF OBJECT_ID(N'events.Events', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE events.Events
+                    (
+                        Id uniqueidentifier NOT NULL CONSTRAINT PK_Events PRIMARY KEY,
+                        OrganizerId uniqueidentifier NOT NULL,
+                        Title nvarchar(120) NOT NULL,
+                        Description nvarchar(2000) NULL,
+                        Visibility nvarchar(20) NOT NULL,
+                        GroupId uniqueidentifier NULL,
+                        LocationName nvarchar(160) NULL,
+                        StartsAtUtc datetimeoffset NOT NULL,
+                        EndsAtUtc datetimeoffset NOT NULL,
+                        Capacity int NULL,
+                        CreatedAtUtc datetimeoffset NOT NULL,
+                        IsCancelled bit NOT NULL CONSTRAINT DF_Events_IsCancelled DEFAULT 0
+                    );
+                END;
 
-            migrationBuilder.CreateTable(
-                name: "EventParticipants",
-                schema: "events",
-                columns: table => new
-                {
-                    EventId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    JoinedAtUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_EventParticipants", x => new { x.EventId, x.UserId });
-                    table.ForeignKey(
-                        name: "FK_EventParticipants_Events_EventId",
-                        column: x => x.EventId,
-                        principalSchema: "events",
-                        principalTable: "Events",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+                IF OBJECT_ID(N'events.EventParticipants', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE events.EventParticipants
+                    (
+                        EventId uniqueidentifier NOT NULL,
+                        UserId uniqueidentifier NOT NULL,
+                        JoinedAtUtc datetimeoffset NOT NULL,
+                        CONSTRAINT PK_EventParticipants PRIMARY KEY (EventId, UserId),
+                        CONSTRAINT FK_EventParticipants_Events_EventId
+                            FOREIGN KEY (EventId) REFERENCES events.Events (Id)
+                            ON DELETE CASCADE
+                    );
+                END;
 
-            migrationBuilder.CreateIndex(
-                name: "IX_EventParticipants_UserId",
-                schema: "events",
-                table: "EventParticipants",
-                column: "UserId");
+                IF NOT EXISTS (
+                    SELECT 1
+                    FROM sys.indexes
+                    WHERE name = N'IX_EventParticipants_UserId'
+                        AND object_id = OBJECT_ID(N'events.EventParticipants'))
+                BEGIN
+                    CREATE INDEX IX_EventParticipants_UserId
+                    ON events.EventParticipants (UserId);
+                END;
 
-            migrationBuilder.CreateIndex(
-                name: "IX_Events_StartsAtUtc",
-                schema: "events",
-                table: "Events",
-                column: "StartsAtUtc");
+                IF NOT EXISTS (
+                    SELECT 1
+                    FROM sys.indexes
+                    WHERE name = N'IX_Events_StartsAtUtc'
+                        AND object_id = OBJECT_ID(N'events.Events'))
+                BEGIN
+                    CREATE INDEX IX_Events_StartsAtUtc
+                    ON events.Events (StartsAtUtc);
+                END;
+                """);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "EventParticipants",
-                schema: "events");
+            migrationBuilder.Sql("""
+                IF OBJECT_ID(N'events.EventParticipants', N'U') IS NOT NULL
+                    DROP TABLE events.EventParticipants;
 
-            migrationBuilder.DropTable(
-                name: "Events",
-                schema: "events");
+                IF OBJECT_ID(N'events.Events', N'U') IS NOT NULL
+                    DROP TABLE events.Events;
+                """);
         }
     }
 }

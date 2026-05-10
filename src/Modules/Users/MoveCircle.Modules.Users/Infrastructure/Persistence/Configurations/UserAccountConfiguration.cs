@@ -1,0 +1,32 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using MoveCircle.Modules.Users.Infrastructure.Persistence.Entities;
+
+namespace MoveCircle.Modules.Users.Infrastructure.Persistence.Configurations;
+
+internal sealed class UserAccountConfiguration : IEntityTypeConfiguration<UserAccountEntity>
+{
+    public void Configure(EntityTypeBuilder<UserAccountEntity> entity)
+    {
+        entity.ToTable("Users");
+        entity.HasKey(user => user.Id);
+
+        entity.Property(user => user.Email)
+            .IsRequired()
+            .HasMaxLength(320);
+
+        entity.Property(user => user.NormalizedEmail)
+            .IsRequired()
+            .HasMaxLength(320);
+
+        entity.Property(user => user.DisplayName)
+            .HasMaxLength(80);
+
+        entity.Property(user => user.PasswordHash)
+            .HasMaxLength(1000);
+
+        entity.HasIndex(user => user.NormalizedEmail)
+            .IsUnique()
+            .HasDatabaseName("IX_Users_NormalizedEmail");
+    }
+}

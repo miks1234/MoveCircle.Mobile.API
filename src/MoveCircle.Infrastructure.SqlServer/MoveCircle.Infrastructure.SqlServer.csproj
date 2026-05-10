@@ -11,11 +11,4 @@
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.1" />
   </ItemGroup>
 
-	<ItemGroup>
-		<ProjectReference Include="..\MoveCircle.Infrastructure.SqlServer\MoveCircle.Infrastructure.SqlServer.csproj" />
-		<ProjectReference Include="..\Modules\Events\MoveCircle.Modules.Events\MoveCircle.Modules.Events.csproj" />
-		<ProjectReference Include="..\Modules\Notifications\MoveCircle.Modules.Notifications\MoveCircle.Modules.Notifications.csproj" />
-		<ProjectReference Include="..\Modules\Posts\MoveCircle.Modules.Posts\MoveCircle.Modules.Posts.csproj" />
-	</ItemGroup>
-
 </Project>

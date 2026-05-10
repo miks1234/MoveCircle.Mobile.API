@@ -1,22 +1,18 @@
-using MoveCircle.Infrastructure.SqlServer.Database;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using MoveCircle.Modules.Posts.Infrastructure.Persistence;
 
-namespace MoveCircle.Modules.Posts.Infrastructure;
+#nullable disable
 
-internal sealed class PostsDatabaseInitializer : ISqlDatabaseInitializer
+namespace MoveCircle.Modules.Posts.Migrations;
+
+[DbContext(typeof(PostsDbContext))]
+[Migration("20260507120000_InitialPosts")]
+public partial class InitialPosts : Migration
 {
-    private readonly ISqlConnectionFactory connectionFactory;
-
-    public PostsDatabaseInitializer(ISqlConnectionFactory connectionFactory)
+    protected override void Up(MigrationBuilder migrationBuilder)
     {
-        this.connectionFactory = connectionFactory;
-    }
-
-    public async Task InitializeAsync(CancellationToken cancellationToken)
-    {
-        await using var connection = await connectionFactory.OpenConnectionAsync(cancellationToken);
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = """
+        migrationBuilder.Sql("""
             IF SCHEMA_ID(N'posts') IS NULL
                 EXEC(N'CREATE SCHEMA posts');
 
@@ -42,8 +38,14 @@ internal sealed class PostsDatabaseInitializer : ISqlDatabaseInitializer
                 CREATE INDEX IX_Posts_AuthorId_CreatedAtUtc
                 ON posts.Posts (AuthorId, CreatedAtUtc DESC);
             END;
-            """;
+            """);
+    }
 
-        await command.ExecuteNonQueryAsync(cancellationToken);
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.Sql("""
+            IF OBJECT_ID(N'posts.Posts', N'U') IS NOT NULL
+                DROP TABLE posts.Posts;
+            """);
     }
 }

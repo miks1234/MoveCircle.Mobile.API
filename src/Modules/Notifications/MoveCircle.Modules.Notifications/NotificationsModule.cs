@@ -1,30 +1,19 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
-using MoveCircle.Infrastructure.SqlServer.Database;
 using MoveCircle.Modules.Notifications.Application;
 using MoveCircle.Modules.Notifications.Domain;
-using MoveCircle.Modules.Notifications.Infrastructure;
 using MoveCircle.SharedKernel.Time;
 
 namespace MoveCircle.Modules.Notifications;
 
 public static class NotificationsModule
 {
-    public static IServiceCollection AddNotificationsModule(this IServiceCollection services)
-    {
-        services.AddSingleton<ISystemClock, SystemClock>();
-        services.AddScoped<INotificationRepository, SqlNotificationRepository>();
-        services.AddSingleton<ISqlDatabaseInitializer, NotificationsDatabaseInitializer>();
-
-        return services;
-    }
-
     public static IEndpointRouteBuilder MapNotificationsModule(this IEndpointRouteBuilder endpoints)
     {
         var notifications = endpoints.MapGroup("/api/v1/notifications")
-            .WithTags("Notifications");
+            .WithTags("Notifications")
+            .RequireAuthorization();
 
         notifications.MapGet("/", ListNotificationsAsync);
         notifications.MapPost("/", CreateNotificationAsync);

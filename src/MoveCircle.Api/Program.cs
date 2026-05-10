@@ -3,10 +3,16 @@ using MoveCircle.Infrastructure.SqlServer;
 using MoveCircle.Modules.Events;
 using MoveCircle.Modules.Events.Infrastructure;
 using MoveCircle.Modules.Notifications;
+using MoveCircle.Modules.Notifications.Infrastructure;
 using MoveCircle.Modules.Posts;
+using MoveCircle.Modules.Posts.Infrastructure;
+using MoveCircle.Modules.Users;
+using MoveCircle.Modules.Users.Infrastructure.Authentication;
+using MoveCircle.Modules.Users.Infrastructure;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
+var defaultConnectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -21,12 +27,24 @@ builder.Services.AddSwaggerGen(options =>
         Version = "v1",
         Description = "Local testing surface for the MoveCircle modular monolith API."
     });
+    options.AddSecurityDefinition(UserSessionAuthenticationDefaults.AuthenticationScheme, new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "Opaque",
+        Description = "Paste the sessionToken returned by POST /api/v1/users/sign-in."
+    });
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference(UserSessionAuthenticationDefaults.AuthenticationScheme, document)] = []
+    });
 });
 builder.Services.AddProblemDetails();
 builder.Services.AddSqlServerInfrastructure(builder.Configuration);
-builder.Services.AddPostsModule();
-builder.Services.AddEventsModule(builder.Configuration.GetConnectionString("Default"));
-builder.Services.AddNotificationsModule();
+builder.Services.AddPostsModule(defaultConnectionString);
+builder.Services.AddEventsModule(defaultConnectionString);
+builder.Services.AddNotificationsModule(defaultConnectionString);
+builder.Services.AddUsersModule(defaultConnectionString, builder.Configuration);
 
 var app = builder.Build();
 
@@ -51,6 +69,8 @@ else
 }
 
 app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapGet("/", () => Results.Redirect("/health"));
 app.MapGet("/docs", () => Results.Redirect("/swagger"));
@@ -63,5 +83,6 @@ app.MapGet("/health", () => Results.Ok(new
 app.MapPostsModule();
 app.MapEventsModule();
 app.MapNotificationsModule();
+app.MapUsersModule();
 
 app.Run();

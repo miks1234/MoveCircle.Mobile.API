@@ -10,6 +10,6 @@ namespace MoveCircle.Modules.Events.Infrastructure.Persistence.Entities
         public Guid UserId { get; set; }
         public DateTimeOffset JoinedAtUtc { get; set; }
 
-        public EventEntity Event { get; set; }
+        public EventEntity Event { get; set; } = null!;
     }
 }

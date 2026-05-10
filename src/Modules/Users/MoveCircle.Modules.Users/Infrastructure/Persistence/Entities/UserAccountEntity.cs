@@ -1,0 +1,26 @@
+namespace MoveCircle.Modules.Users.Infrastructure.Persistence.Entities;
+
+public sealed class UserAccountEntity
+{
+    public Guid Id { get; set; }
+
+    public string Email { get; set; } = string.Empty;
+
+    public string NormalizedEmail { get; set; } = string.Empty;
+
+    public string? DisplayName { get; set; }
+
+    public string? PasswordHash { get; set; }
+
+    public DateTimeOffset? EmailConfirmedAtUtc { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; }
+
+    public DateTimeOffset? UpdatedAtUtc { get; set; }
+
+    public DateTimeOffset? LastSignedInAtUtc { get; set; }
+
+    public ICollection<UserTokenEntity> Tokens { get; set; } = new List<UserTokenEntity>();
+
+    public ICollection<UserSessionEntity> Sessions { get; set; } = new List<UserSessionEntity>();
+}

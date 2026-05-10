@@ -8,9 +8,9 @@ namespace MoveCircle.Modules.Events.Infrastructure.Persistence.Entities
     {
         public Guid Id { get; set; }
         public Guid OrganizerId { get; set; }
-        public string Title { get; set; }
+        public string Title { get; set; } = string.Empty;
         public string? Description { get; set; }
-        public string Visibility { get; set; }
+        public string Visibility { get; set; } = string.Empty;
         public Guid? GroupId { get; set; }
         public string? LocationName { get; set; }
         public DateTimeOffset StartsAtUtc { get; set; }

@@ -12,12 +12,13 @@ The solution is organized around independently owned modules that are composed b
 - `src/Modules/Events/MoveCircle.Modules.Events` - public and group events that app users can join.
 - `src/Modules/Notifications/MoveCircle.Modules.Notifications` - user notifications and read state.
 - `src/Modules/Posts/MoveCircle.Modules.Posts` - the first feature module for social posts.
+- `src/Modules/Users/MoveCircle.Modules.Users` - sign-up, password setup, sign-in, password reset, and email confirmation.
 
-Each module owns its domain, application contracts, persistence abstractions, infrastructure wiring, and endpoints. The API project references modules and calls their registration methods.
+Each module owns its domain/application contracts, EF Core persistence, migrations, infrastructure wiring, and endpoints. The API project references modules and calls their registration methods.
 
 ## Local Database
 
-The development connection string targets SQL Server LocalDB:
+The base connection string targets SQL Server LocalDB:
 
 ```text
 Server=(localdb)\MSSQLLocalDB;Database=MoveCircleMobile;Trusted_Connection=True;MultipleActiveResultSets=True;TrustServerCertificate=True
@@ -29,7 +30,7 @@ Open SSMS and connect to:
 (localdb)\MSSQLLocalDB
 ```
 
-The API creates the `MoveCircleMobile` database and module schemas/tables on startup when `Database:AutoInitialize` is `true`.
+`appsettings.Development.json` can override this for a local SQL Server instance. The API applies each module's EF Core migrations on startup when `Database:AutoInitialize` is `true`.
 
 ## Run
 
@@ -37,6 +38,8 @@ The API creates the `MoveCircleMobile` database and module schemas/tables on sta
 dotnet restore --configfile NuGet.Config
 dotnet run --project src/MoveCircle.Api/MoveCircle.Api.csproj --no-restore
 ```
+
+Visual Studio has a `MoveCircle.Api (Swagger)` launch profile that opens Swagger directly.
 
 ## Swagger
 
@@ -47,6 +50,20 @@ http://localhost:5153/swagger
 ```
 
 You can also browse to `http://localhost:5153/docs`, which redirects to Swagger UI.
+
+## Users API
+
+- `POST /api/v1/users/sign-up`
+- `POST /api/v1/users/set-password`
+- `POST /api/v1/users/sign-in`
+- `POST /api/v1/users/password-reset/request`
+- `POST /api/v1/users/password-reset/confirm`
+- `POST /api/v1/users/email-confirmation/request`
+- `POST /api/v1/users/email-confirmation/confirm`
+
+For local testing, sign-up returns the `setPasswordToken` and setup URL that a SendGrid email will eventually carry. Setting the first password also confirms the user's email address.
+
+Password rules are configured under `Users:Password` in appsettings.
 
 ## Posts API
 

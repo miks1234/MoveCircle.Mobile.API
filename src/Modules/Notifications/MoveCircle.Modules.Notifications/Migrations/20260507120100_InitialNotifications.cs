@@ -1,22 +1,18 @@
-using MoveCircle.Infrastructure.SqlServer.Database;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using MoveCircle.Modules.Notifications.Infrastructure.Persistence;
 
-namespace MoveCircle.Modules.Notifications.Infrastructure;
+#nullable disable
 
-internal sealed class NotificationsDatabaseInitializer : ISqlDatabaseInitializer
+namespace MoveCircle.Modules.Notifications.Migrations;
+
+[DbContext(typeof(NotificationsDbContext))]
+[Migration("20260507120100_InitialNotifications")]
+public partial class InitialNotifications : Migration
 {
-    private readonly ISqlConnectionFactory connectionFactory;
-
-    public NotificationsDatabaseInitializer(ISqlConnectionFactory connectionFactory)
+    protected override void Up(MigrationBuilder migrationBuilder)
     {
-        this.connectionFactory = connectionFactory;
-    }
-
-    public async Task InitializeAsync(CancellationToken cancellationToken)
-    {
-        await using var connection = await connectionFactory.OpenConnectionAsync(cancellationToken);
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = """
+        migrationBuilder.Sql("""
             IF SCHEMA_ID(N'notifications') IS NULL
                 EXEC(N'CREATE SCHEMA notifications');
 
@@ -54,8 +50,14 @@ internal sealed class NotificationsDatabaseInitializer : ISqlDatabaseInitializer
                 CREATE INDEX IX_Notifications_RecipientId_ReadAtUtc
                 ON notifications.Notifications (RecipientId, ReadAtUtc);
             END;
-            """;
+            """);
+    }
 
-        await command.ExecuteNonQueryAsync(cancellationToken);
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.Sql("""
+            IF OBJECT_ID(N'notifications.Notifications', N'U') IS NOT NULL
+                DROP TABLE notifications.Notifications;
+            """);
     }
 }
