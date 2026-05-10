@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using MoveCircle.Modules.Groups.Application;
 using MoveCircle.Modules.Groups.Domain;
+using MoveCircle.SharedKernel.Media;
 using MoveCircle.SharedKernel.Groups;
 using MoveCircle.SharedKernel.Time;
 
@@ -20,7 +21,11 @@ public static class GroupsModule
         groups.MapGet("/", ListGroupsAsync);
         groups.MapGet("/my", ListMyGroupsAsync);
         groups.MapGet("/{id:guid}", GetGroupByIdAsync);
+        groups.MapGet("/{id:guid}/profile-image", GetGroupProfileImageAsync);
         groups.MapPost("/", CreateGroupAsync);
+        groups.MapPut("/{id:guid}/profile-image", UploadGroupProfileImageAsync)
+            .Accepts<IFormFile>("multipart/form-data")
+            .DisableAntiforgery();
         groups.MapPost("/{id:guid}/join", JoinGroupAsync);
         groups.MapGet("/{id:guid}/members", ListMembersAsync);
         groups.MapGet("/{id:guid}/join-requests", ListPendingJoinRequestsAsync);
@@ -96,6 +101,70 @@ public static class GroupsModule
                 ["group"] = [exception.Message]
             });
         }
+    }
+
+    private static async Task<IResult> UploadGroupProfileImageAsync(
+        Guid id,
+        IFormFile file,
+        ClaimsPrincipal user,
+        IGroupRepository repository,
+        IGroupMembershipReader membershipReader,
+        IGroupProfileImageService profileImageService,
+        CancellationToken cancellationToken)
+    {
+        var authorizationProblem = await ValidateAdminAsync(
+            id,
+            user,
+            repository,
+            membershipReader,
+            cancellationToken);
+
+        if (authorizationProblem is not null)
+        {
+            return authorizationProblem;
+        }
+
+        try
+        {
+            await using var stream = file.OpenReadStream();
+            var details = await profileImageService.UploadAsync(
+                id,
+                file.FileName,
+                file.ContentType,
+                file.Length,
+                stream,
+                cancellationToken);
+
+            return details is null
+                ? Results.NotFound()
+                : Results.Ok(new
+                {
+                    details.GroupId,
+                    details.FileName,
+                    details.ContentType,
+                    details.Length,
+                    details.UpdatedAtUtc,
+                    Url = $"/api/v1/groups/{details.GroupId}/profile-image"
+                });
+        }
+        catch (MediaValidationException exception)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [exception.Key] = exception.Errors.ToArray()
+            });
+        }
+    }
+
+    private static async Task<IResult> GetGroupProfileImageAsync(
+        Guid id,
+        IGroupProfileImageService profileImageService,
+        CancellationToken cancellationToken)
+    {
+        var file = await profileImageService.GetAsync(id, cancellationToken);
+        return file is null
+            ? Results.NotFound()
+            : Results.File(file.Content, file.ContentType, file.FileName, enableRangeProcessing: true);
     }
 
     private static async Task<IResult> JoinGroupAsync(

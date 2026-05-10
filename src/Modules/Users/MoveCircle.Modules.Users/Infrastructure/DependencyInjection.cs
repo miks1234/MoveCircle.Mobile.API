@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<IPasswordComplexityValidator, PasswordComplexityValidator>();
         services.AddScoped<IUserEmailSender, NoOpUserEmailSender>();
         services.AddScoped<IUserAccountService, UserAccountService>();
+        services.AddScoped<IUserProfileImageService, UserProfileImageService>();
         services.AddScoped<IModuleDatabaseMigrator, UsersModuleDatabaseMigrator>();
         services.AddAuthentication(UserSessionAuthenticationDefaults.AuthenticationScheme)
             .AddScheme<AuthenticationSchemeOptions, UserSessionAuthenticationHandler>(

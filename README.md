@@ -7,6 +7,7 @@ MoveCircle Mobile API is a .NET 10 modular monolith for a social media mobile ap
 The solution is organized around independently owned modules that are composed by the API host:
 
 - `src/MoveCircle.Api` - ASP.NET Core host, cross-cutting middleware, and module composition.
+- `src/MoveCircle.Infrastructure.Media` - media storage abstraction implementation with local and Azure Blob providers.
 - `src/MoveCircle.Infrastructure.SqlServer` - SQL Server connection factory and database initialization.
 - `src/MoveCircle.SharedKernel` - small shared primitives that are safe for modules to depend on.
 - `src/Modules/Events/MoveCircle.Modules.Events` - public and group events that app users can join.
@@ -32,6 +33,24 @@ Open SSMS and connect to:
 ```
 
 `appsettings.Development.json` can override this for a local SQL Server instance. The API applies each module's EF Core migrations on startup when `Database:AutoInitialize` is `true`.
+
+## Media Storage
+
+Local development stores uploaded media under `App_Data/Media`. To switch to Azure Blob Storage, set:
+
+```json
+{
+  "Media": {
+    "Provider": "AzureBlob",
+    "Azure": {
+      "ConnectionString": "<your-storage-connection-string>",
+      "ContainerName": "movecircle-media"
+    }
+  }
+}
+```
+
+Profile images accept JPEG, PNG, WebP, or GIF files up to 5 MB. Event media accepts JPEG, PNG, WebP, GIF, MP4, MOV, or WebM files up to 200 MB.
 
 ## Run
 
@@ -61,6 +80,9 @@ You can also browse to `http://localhost:5153/docs`, which redirects to Swagger 
 - `POST /api/v1/users/password-reset/confirm`
 - `POST /api/v1/users/email-confirmation/request`
 - `POST /api/v1/users/email-confirmation/confirm`
+- `PUT /api/v1/users/me/profile-image`
+- `GET /api/v1/users/me/profile-image`
+- `GET /api/v1/users/{id}/profile-image`
 
 For local testing, sign-up returns the `setPasswordToken` and setup URL that a SendGrid email will eventually carry. Setting the first password also confirms the user's email address.
 
@@ -82,6 +104,9 @@ All module endpoints outside `Users` require bearer authentication. Sign in with
 - `GET /api/v1/events/{id}`
 - `POST /api/v1/events`
 - `POST /api/v1/events/{id}/join`
+- `POST /api/v1/events/{id}/media`
+- `GET /api/v1/events/{id}/media`
+- `GET /api/v1/events/{id}/media/{mediaId}`
 
 Events can be `Public`, `Private`, or `Group`. Group events require a `groupId` and must be created by a group admin.
 
@@ -109,12 +134,16 @@ Event creation supports a sensitive route/location section:
 
 `locationName`, `startingLocation`, and `routeGeoJson` are returned for public events. For private/group events they are only returned when the caller is the organizer, has joined the event, or is an active member of the group.
 
+Event media follows the same visibility rule. Uploading event media is limited to the event organizer or, for group events, an active group admin.
+
 ## Groups API
 
 - `GET /api/v1/groups?activity=Running`
 - `GET /api/v1/groups/my`
 - `GET /api/v1/groups/{id}`
 - `POST /api/v1/groups`
+- `PUT /api/v1/groups/{id}/profile-image`
+- `GET /api/v1/groups/{id}/profile-image`
 - `POST /api/v1/groups/{id}/join`
 - `GET /api/v1/groups/{id}/members`
 - `GET /api/v1/groups/{id}/join-requests`

@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using MoveCircle.Modules.Users.Application;
+using MoveCircle.SharedKernel.Media;
 
 namespace MoveCircle.Modules.Users;
 
@@ -9,17 +11,27 @@ public static class UsersModule
 {
     public static IEndpointRouteBuilder MapUsersModule(this IEndpointRouteBuilder endpoints)
     {
-        var users = endpoints.MapGroup("/api/v1/users")
+        var publicUsers = endpoints.MapGroup("/api/v1/users")
             .WithTags("Users")
             .AllowAnonymous();
 
-        users.MapPost("/sign-up", SignUpAsync);
-        users.MapPost("/set-password", SetPasswordAsync);
-        users.MapPost("/sign-in", SignInAsync);
-        users.MapPost("/password-reset/request", RequestPasswordResetAsync);
-        users.MapPost("/password-reset/confirm", ConfirmPasswordResetAsync);
-        users.MapPost("/email-confirmation/request", RequestEmailConfirmationAsync);
-        users.MapPost("/email-confirmation/confirm", ConfirmEmailAsync);
+        publicUsers.MapPost("/sign-up", SignUpAsync);
+        publicUsers.MapPost("/set-password", SetPasswordAsync);
+        publicUsers.MapPost("/sign-in", SignInAsync);
+        publicUsers.MapPost("/password-reset/request", RequestPasswordResetAsync);
+        publicUsers.MapPost("/password-reset/confirm", ConfirmPasswordResetAsync);
+        publicUsers.MapPost("/email-confirmation/request", RequestEmailConfirmationAsync);
+        publicUsers.MapPost("/email-confirmation/confirm", ConfirmEmailAsync);
+
+        var users = endpoints.MapGroup("/api/v1/users")
+            .WithTags("Users")
+            .RequireAuthorization();
+
+        users.MapPut("/me/profile-image", UploadMyProfileImageAsync)
+            .Accepts<IFormFile>("multipart/form-data")
+            .DisableAntiforgery();
+        users.MapGet("/me/profile-image", GetMyProfileImageAsync);
+        users.MapGet("/{id:guid}/profile-image", GetProfileImageAsync);
 
         return endpoints;
     }
@@ -80,6 +92,73 @@ public static class UsersModule
         return await ExecuteAsync(() => service.ConfirmEmailAsync(request, cancellationToken));
     }
 
+    private static async Task<IResult> UploadMyProfileImageAsync(
+        IFormFile file,
+        ClaimsPrincipal user,
+        IUserProfileImageService service,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        try
+        {
+            await using var stream = file.OpenReadStream();
+            var details = await service.UploadAsync(
+                userId,
+                file.FileName,
+                file.ContentType,
+                file.Length,
+                stream,
+                cancellationToken);
+
+            return details is null
+                ? Results.NotFound()
+                : Results.Ok(new
+                {
+                    details.UserId,
+                    details.FileName,
+                    details.ContentType,
+                    details.Length,
+                    details.UpdatedAtUtc,
+                    Url = $"/api/v1/users/{details.UserId}/profile-image"
+                });
+        }
+        catch (MediaValidationException exception)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [exception.Key] = exception.Errors.ToArray()
+            });
+        }
+    }
+
+    private static async Task<IResult> GetMyProfileImageAsync(
+        ClaimsPrincipal user,
+        IUserProfileImageService service,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        return await GetProfileImageAsync(userId, service, cancellationToken);
+    }
+
+    private static async Task<IResult> GetProfileImageAsync(
+        Guid id,
+        IUserProfileImageService service,
+        CancellationToken cancellationToken)
+    {
+        var file = await service.GetAsync(id, cancellationToken);
+        return file is null
+            ? Results.NotFound()
+            : Results.File(file.Content, file.ContentType, file.FileName, enableRangeProcessing: true);
+    }
+
     private static async Task<IResult> ExecuteAsync<TResponse>(Func<Task<TResponse>> action)
     {
         try
@@ -106,5 +185,11 @@ public static class UsersModule
                     }
                 });
         }
+    }
+
+    private static bool TryGetCurrentUserId(ClaimsPrincipal user, out Guid userId)
+    {
+        var value = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        return Guid.TryParse(value, out userId);
     }
 }

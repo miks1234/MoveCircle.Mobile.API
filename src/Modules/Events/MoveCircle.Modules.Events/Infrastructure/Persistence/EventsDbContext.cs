@@ -13,6 +13,7 @@ namespace MoveCircle.Modules.Events.Infrastructure.Persistence
 
         public DbSet<EventEntity> Events => Set<EventEntity>();
         public DbSet<EventParticipantEntity> EventParticipants => Set<EventParticipantEntity>();
+        public DbSet<EventMediaEntity> EventMedia => Set<EventMediaEntity>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

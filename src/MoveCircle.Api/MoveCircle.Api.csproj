@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MoveCircle.Infrastructure.SqlServer\MoveCircle.Infrastructure.SqlServer.csproj" />
+    <ProjectReference Include="..\MoveCircle.Infrastructure.Media\MoveCircle.Infrastructure.Media.csproj" />
     <ProjectReference Include="..\Modules\Events\MoveCircle.Modules.Events\MoveCircle.Modules.Events.csproj" />
     <ProjectReference Include="..\Modules\Groups\MoveCircle.Modules.Groups\MoveCircle.Modules.Groups.csproj" />
     <ProjectReference Include="..\Modules\Notifications\MoveCircle.Modules.Notifications\MoveCircle.Modules.Notifications.csproj" />

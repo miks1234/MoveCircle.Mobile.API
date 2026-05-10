@@ -22,6 +22,15 @@ internal sealed class GroupConfiguration : IEntityTypeConfiguration<GroupEntity>
             .IsRequired()
             .HasMaxLength(32);
 
+        entity.Property(group => group.ProfileImageBlobName)
+            .HasMaxLength(500);
+
+        entity.Property(group => group.ProfileImageFileName)
+            .HasMaxLength(260);
+
+        entity.Property(group => group.ProfileImageContentType)
+            .HasMaxLength(100);
+
         entity.HasIndex(group => group.Name)
             .HasDatabaseName("IX_Groups_Name");
 

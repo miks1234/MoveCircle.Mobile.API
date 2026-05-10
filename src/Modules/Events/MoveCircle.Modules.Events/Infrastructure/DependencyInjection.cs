@@ -17,6 +17,7 @@ public static class DependencyInjection
 
         services.AddSingleton<ISystemClock, SystemClock>();
         services.AddScoped<IEventRepository, EfEventRepository>();
+        services.AddScoped<IEventMediaService, EventMediaService>();
         services.AddScoped<IModuleDatabaseMigrator, EventsModuleDatabaseMigrator>();
         services.AddDbContext<EventsDbContext>(options =>
         {

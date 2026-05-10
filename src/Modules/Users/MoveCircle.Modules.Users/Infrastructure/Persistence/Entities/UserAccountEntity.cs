@@ -20,6 +20,16 @@ public sealed class UserAccountEntity
 
     public DateTimeOffset? LastSignedInAtUtc { get; set; }
 
+    public string? ProfileImageBlobName { get; set; }
+
+    public string? ProfileImageFileName { get; set; }
+
+    public string? ProfileImageContentType { get; set; }
+
+    public long? ProfileImageLength { get; set; }
+
+    public DateTimeOffset? ProfileImageUpdatedAtUtc { get; set; }
+
     public ICollection<UserTokenEntity> Tokens { get; set; } = new List<UserTokenEntity>();
 
     public ICollection<UserSessionEntity> Sessions { get; set; } = new List<UserSessionEntity>();

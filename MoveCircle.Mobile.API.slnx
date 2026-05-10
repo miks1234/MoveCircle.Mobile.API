@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/MoveCircle.Api/MoveCircle.Api.csproj" />
+    <Project Path="src/MoveCircle.Infrastructure.Media/MoveCircle.Infrastructure.Media.csproj" />
     <Project Path="src/MoveCircle.Infrastructure.SqlServer/MoveCircle.Infrastructure.SqlServer.csproj" />
     <Project Path="src/MoveCircle.SharedKernel/MoveCircle.SharedKernel.csproj" />
   </Folder>

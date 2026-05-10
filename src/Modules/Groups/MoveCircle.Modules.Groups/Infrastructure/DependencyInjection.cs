@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddSingleton<ISystemClock, SystemClock>();
         services.AddScoped<IGroupRepository, EfGroupRepository>();
         services.AddScoped<IGroupMembershipReader, GroupMembershipReader>();
+        services.AddScoped<IGroupProfileImageService, GroupProfileImageService>();
         services.AddScoped<IModuleDatabaseMigrator, GroupsModuleDatabaseMigrator>();
         services.AddDbContext<GroupsDbContext>(options =>
         {

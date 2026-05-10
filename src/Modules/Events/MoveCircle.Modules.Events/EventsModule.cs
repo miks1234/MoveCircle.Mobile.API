@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Routing;
 using MoveCircle.Modules.Events.Application;
 using MoveCircle.Modules.Events.Domain;
 using MoveCircle.SharedKernel.Groups;
+using MoveCircle.SharedKernel.Media;
 using MoveCircle.SharedKernel.Time;
 
 namespace MoveCircle.Modules.Events;
@@ -19,7 +20,12 @@ public static class EventsModule
 
         events.MapGet("/", ListEventsAsync);
         events.MapGet("/{id:guid}", GetEventByIdAsync);
+        events.MapGet("/{id:guid}/media", ListEventMediaAsync);
+        events.MapGet("/{id:guid}/media/{mediaId:guid}", GetEventMediaAsync);
         events.MapPost("/", CreateEventAsync);
+        events.MapPost("/{id:guid}/media", UploadEventMediaAsync)
+            .Accepts<IFormFile>("multipart/form-data")
+            .DisableAntiforgery();
         events.MapPost("/{id:guid}/join", JoinEventAsync);
 
         return endpoints;
@@ -154,6 +160,114 @@ public static class EventsModule
         };
     }
 
+    private static async Task<IResult> UploadEventMediaAsync(
+        Guid id,
+        IFormFile file,
+        ClaimsPrincipal user,
+        IEventRepository repository,
+        IEventMediaService mediaService,
+        IGroupMembershipReader groupMembershipReader,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var appEvent = await repository.GetByIdAsync(id, cancellationToken);
+        if (appEvent is null)
+        {
+            return Results.NotFound();
+        }
+
+        if (!await CanManageEventMediaAsync(appEvent, userId, groupMembershipReader, cancellationToken))
+        {
+            return Results.Forbid();
+        }
+
+        try
+        {
+            await using var stream = file.OpenReadStream();
+            var media = await mediaService.UploadAsync(
+                id,
+                userId,
+                file.FileName,
+                file.ContentType,
+                file.Length,
+                stream,
+                cancellationToken);
+
+            return media is null
+                ? Results.NotFound()
+                : Results.Created(media.Url, media);
+        }
+        catch (MediaValidationException exception)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [exception.Key] = exception.Errors.ToArray()
+            });
+        }
+    }
+
+    private static async Task<IResult> ListEventMediaAsync(
+        Guid id,
+        ClaimsPrincipal user,
+        IEventRepository repository,
+        IEventMediaService mediaService,
+        IGroupMembershipReader groupMembershipReader,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var appEvent = await repository.GetByIdAsync(id, cancellationToken);
+        if (appEvent is null)
+        {
+            return Results.NotFound();
+        }
+
+        if (!await CanViewProtectedEventDetailsAsync(appEvent, userId, repository, groupMembershipReader, cancellationToken))
+        {
+            return Results.Forbid();
+        }
+
+        return Results.Ok(await mediaService.ListAsync(id, cancellationToken));
+    }
+
+    private static async Task<IResult> GetEventMediaAsync(
+        Guid id,
+        Guid mediaId,
+        ClaimsPrincipal user,
+        IEventRepository repository,
+        IEventMediaService mediaService,
+        IGroupMembershipReader groupMembershipReader,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var appEvent = await repository.GetByIdAsync(id, cancellationToken);
+        if (appEvent is null)
+        {
+            return Results.NotFound();
+        }
+
+        if (!await CanViewProtectedEventDetailsAsync(appEvent, userId, repository, groupMembershipReader, cancellationToken))
+        {
+            return Results.Forbid();
+        }
+
+        var file = await mediaService.GetAsync(id, mediaId, cancellationToken);
+        return file is null
+            ? Results.NotFound()
+            : Results.File(file.Content, file.ContentType, file.FileName, enableRangeProcessing: true);
+    }
+
     private static async Task<EventResponse> ToResponseAsync(
         Event appEvent,
         Guid userId,
@@ -161,7 +275,7 @@ public static class EventsModule
         IGroupMembershipReader groupMembershipReader,
         CancellationToken cancellationToken)
     {
-        var canViewRouteDetails = await CanViewRouteDetailsAsync(
+        var canViewRouteDetails = await CanViewProtectedEventDetailsAsync(
             appEvent,
             userId,
             repository,
@@ -171,7 +285,7 @@ public static class EventsModule
         return appEvent.ToResponse(canViewRouteDetails);
     }
 
-    private static async Task<bool> CanViewRouteDetailsAsync(
+    private static async Task<bool> CanViewProtectedEventDetailsAsync(
         Event appEvent,
         Guid userId,
         IEventRepository repository,
@@ -193,6 +307,22 @@ public static class EventsModule
         }
 
         return false;
+    }
+
+    private static async Task<bool> CanManageEventMediaAsync(
+        Event appEvent,
+        Guid userId,
+        IGroupMembershipReader groupMembershipReader,
+        CancellationToken cancellationToken)
+    {
+        if (appEvent.OrganizerId == userId)
+        {
+            return true;
+        }
+
+        return appEvent.Visibility is EventVisibility.Group &&
+            appEvent.GroupId is Guid groupId &&
+            await groupMembershipReader.IsAdminAsync(groupId, userId, cancellationToken);
     }
 
     private static bool TryGetCurrentUserId(ClaimsPrincipal user, out Guid userId)

@@ -25,5 +25,6 @@ namespace MoveCircle.Modules.Events.Infrastructure.Persistence.Entities
         public bool IsCancelled { get; set; }
 
         public ICollection<EventParticipantEntity> Participants { get; set; } = new List<EventParticipantEntity>();
+        public ICollection<EventMediaEntity> Media { get; set; } = new List<EventMediaEntity>();
     }
 }

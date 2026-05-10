@@ -25,6 +25,15 @@ internal sealed class UserAccountConfiguration : IEntityTypeConfiguration<UserAc
         entity.Property(user => user.PasswordHash)
             .HasMaxLength(1000);
 
+        entity.Property(user => user.ProfileImageBlobName)
+            .HasMaxLength(500);
+
+        entity.Property(user => user.ProfileImageFileName)
+            .HasMaxLength(260);
+
+        entity.Property(user => user.ProfileImageContentType)
+            .HasMaxLength(100);
+
         entity.HasIndex(user => user.NormalizedEmail)
             .IsUnique()
             .HasDatabaseName("IX_Users_NormalizedEmail");

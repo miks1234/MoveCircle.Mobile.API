@@ -1,4 +1,5 @@
 using Microsoft.OpenApi;
+using MoveCircle.Infrastructure.Media;
 using MoveCircle.Infrastructure.SqlServer;
 using MoveCircle.Modules.Events;
 using MoveCircle.Modules.Events.Infrastructure;
@@ -42,6 +43,7 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 builder.Services.AddProblemDetails();
+builder.Services.AddMediaInfrastructure(builder.Configuration);
 builder.Services.AddSqlServerInfrastructure(builder.Configuration);
 builder.Services.AddPostsModule(defaultConnectionString);
 builder.Services.AddEventsModule(defaultConnectionString);

@@ -116,6 +116,52 @@ namespace MoveCircle.Modules.Events.Migrations
                     b.ToTable("EventParticipants", "events");
                 });
 
+            modelBuilder.Entity("MoveCircle.Modules.Events.Infrastructure.Persistence.Entities.EventMediaEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BlobName")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<long>("Length")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId", "CreatedAtUtc")
+                        .HasDatabaseName("IX_EventMedia_EventId_CreatedAtUtc");
+
+                    b.ToTable("EventMedia", "events");
+                });
+
             modelBuilder.Entity("MoveCircle.Modules.Events.Infrastructure.Persistence.Entities.EventParticipantEntity", b =>
                 {
                     b.HasOne("MoveCircle.Modules.Events.Infrastructure.Persistence.Entities.EventEntity", "Event")
@@ -127,8 +173,21 @@ namespace MoveCircle.Modules.Events.Migrations
                     b.Navigation("Event");
                 });
 
+            modelBuilder.Entity("MoveCircle.Modules.Events.Infrastructure.Persistence.Entities.EventMediaEntity", b =>
+                {
+                    b.HasOne("MoveCircle.Modules.Events.Infrastructure.Persistence.Entities.EventEntity", "Event")
+                        .WithMany("Media")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Event");
+                });
+
             modelBuilder.Entity("MoveCircle.Modules.Events.Infrastructure.Persistence.Entities.EventEntity", b =>
                 {
+                    b.Navigation("Media");
+
                     b.Navigation("Participants");
                 });
 #pragma warning restore 612, 618

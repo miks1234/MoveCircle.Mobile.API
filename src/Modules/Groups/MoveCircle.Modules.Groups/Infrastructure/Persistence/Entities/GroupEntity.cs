@@ -16,6 +16,16 @@ public sealed class GroupEntity
 
     public DateTimeOffset? UpdatedAtUtc { get; set; }
 
+    public string? ProfileImageBlobName { get; set; }
+
+    public string? ProfileImageFileName { get; set; }
+
+    public string? ProfileImageContentType { get; set; }
+
+    public long? ProfileImageLength { get; set; }
+
+    public DateTimeOffset? ProfileImageUpdatedAtUtc { get; set; }
+
     public ICollection<GroupActivityEntity> Activities { get; set; } = new List<GroupActivityEntity>();
 
     public ICollection<GroupMembershipEntity> Memberships { get; set; } = new List<GroupMembershipEntity>();
