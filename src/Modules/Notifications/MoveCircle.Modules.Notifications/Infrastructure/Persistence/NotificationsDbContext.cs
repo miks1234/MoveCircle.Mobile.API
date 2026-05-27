@@ -12,6 +12,10 @@ public sealed class NotificationsDbContext : DbContext
 
     public DbSet<NotificationEntity> Notifications => Set<NotificationEntity>();
 
+    public DbSet<NotificationDeliveryEntity> NotificationDeliveries => Set<NotificationDeliveryEntity>();
+
+    public DbSet<PushDeviceRegistrationEntity> PushDeviceRegistrations => Set<PushDeviceRegistrationEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("notifications");

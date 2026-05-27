@@ -10,10 +10,13 @@ The solution is organized around independently owned modules that are composed b
 - `src/MoveCircle.Infrastructure.Media` - media storage abstraction implementation with local and Azure Blob providers.
 - `src/MoveCircle.Infrastructure.SqlServer` - SQL Server connection factory and database initialization.
 - `src/MoveCircle.SharedKernel` - small shared primitives that are safe for modules to depend on.
+- `src/Modules/Advertising/MoveCircle.Modules.Advertising` - deals, sponsored content, races, and paid activity promotions.
 - `src/Modules/Events/MoveCircle.Modules.Events` - public and group events that app users can join.
 - `src/Modules/Groups/MoveCircle.Modules.Groups` - activity groups, memberships, admins, and join approvals.
 - `src/Modules/Notifications/MoveCircle.Modules.Notifications` - user notifications and read state.
 - `src/Modules/Posts/MoveCircle.Modules.Posts` - the first feature module for social posts.
+- `src/Modules/Safety/MoveCircle.Modules.Safety` - buddy connections and time-limited location sharing.
+- `src/Modules/TrainingPrograms/MoveCircle.Modules.TrainingPrograms` - race/activity training programs and cohorts.
 - `src/Modules/Users/MoveCircle.Modules.Users` - sign-up, password setup, sign-in, password reset, and email confirmation.
 
 Each module owns its domain/application contracts, EF Core persistence, migrations, infrastructure wiring, and endpoints. The API project references modules and calls their registration methods.
@@ -83,6 +86,10 @@ You can also browse to `http://localhost:5153/docs`, which redirects to Swagger 
 - `PUT /api/v1/users/me/profile-image`
 - `GET /api/v1/users/me/profile-image`
 - `GET /api/v1/users/{id}/profile-image`
+- `GET /api/v1/users/me/sessions`
+- `DELETE /api/v1/users/me/sessions/current`
+- `DELETE /api/v1/users/me/sessions/{sessionId}`
+- `POST /api/v1/users/me/sessions/revoke-others`
 
 For local testing, sign-up returns the `setPasswordToken` and setup URL that a SendGrid email will eventually carry. Setting the first password also confirms the user's email address.
 
@@ -91,6 +98,8 @@ Password rules are configured under `Users:Password` in appsettings.
 ## Authentication
 
 All module endpoints outside `Users` require bearer authentication. Sign in with `POST /api/v1/users/sign-in`, then paste the returned `sessionToken` into Swagger's **Authorize** dialog as the bearer token value.
+
+The API applies a global fixed-window rate limit of 120 requests per minute per signed-in user or IP address.
 
 ## Posts API
 
@@ -107,6 +116,11 @@ All module endpoints outside `Users` require bearer authentication. Sign in with
 - `POST /api/v1/events/{id}/media`
 - `GET /api/v1/events/{id}/media`
 - `GET /api/v1/events/{id}/media/{mediaId}`
+- `GET /api/v1/events/{id}/join-requests`
+- `POST /api/v1/events/{id}/join-requests/{userId}/approve`
+- `POST /api/v1/events/{id}/join-requests/{userId}/reject`
+- `GET /api/v1/events/{id}/recap`
+- `PUT /api/v1/events/{id}/recap`
 
 Events can be `Public`, `Private`, or `Group`. Group events require a `groupId` and must be created by a group admin.
 
@@ -126,13 +140,18 @@ Event creation supports a sensitive route/location section:
     "address": "Main Road"
   },
   "routeGeoJson": null,
+  "sensitiveDetails": {
+    "showLocationBeforeJoin": false,
+    "showRouteBeforeJoin": false,
+    "showMediaBeforeJoin": false
+  },
   "startsAtUtc": "2026-05-15T06:00:00Z",
   "endsAtUtc": "2026-05-15T08:00:00Z",
   "capacity": 20
 }
 ```
 
-`locationName`, `startingLocation`, and `routeGeoJson` are returned for public events. For private/group events they are only returned when the caller is the organizer, has joined the event, or is an active member of the group.
+Event creation can configure `sensitiveDetails.showLocationBeforeJoin`, `showRouteBeforeJoin`, and `showMediaBeforeJoin`. When a field is hidden, it is only returned when the caller is the organizer, has joined the event, or is an active member of the group. Private event joins create pending requests that the event manager must approve.
 
 Event media follows the same visibility rule. Uploading event media is limited to the event organizer or, for group events, an active group admin.
 
@@ -151,10 +170,50 @@ Event media follows the same visibility rule. Uploading event media is limited t
 - `POST /api/v1/groups/{id}/join-requests/{userId}/reject`
 - `POST /api/v1/groups/{id}/admins/{userId}`
 
-Groups support multiple activities such as `Running`, `Cycling`, and `Hiking`. The group creator is added as an `Admin`; admins can approve/reject join requests and promote active members to admin.
+Groups support multiple activities such as `Running`, `Cycling`, and `Hiking`, and are classified as `Community`, `Organization`, or `Business`. The group creator is added as an `Admin`; admins can approve/reject join requests and promote active members to admin.
+
+## Advertising API
+
+- `GET /api/v1/advertisements?activity=Running&activeOnly=true`
+- `GET /api/v1/advertisements/{id}`
+- `POST /api/v1/advertisements`
+- `POST /api/v1/advertisements/{id}/activate`
+- `POST /api/v1/advertisements/{id}/pause`
+- `POST /api/v1/advertisements/{id}/archive`
+
+Advertisement kinds include `Deal`, `PaidEvent`, `Race`, and `SponsoredGroupActivity`.
+
+## Training Programs API
+
+- `GET /api/v1/training-programs?activity=Running`
+- `GET /api/v1/training-programs/{id}`
+- `POST /api/v1/training-programs`
+- `POST /api/v1/training-programs/{id}/join`
+- `GET /api/v1/training-programs/{id}/join-requests`
+- `POST /api/v1/training-programs/{id}/join-requests/{userId}/approve`
+- `POST /api/v1/training-programs/{id}/join-requests/{userId}/reject`
+
+Programs can be public, private, or attached to a group. Private program joins create pending requests.
+
+## Safety API
+
+- `GET /api/v1/safety/buddies`
+- `POST /api/v1/safety/buddies/{buddyUserId}`
+- `POST /api/v1/safety/buddies/{buddyUserId}/accept`
+- `POST /api/v1/safety/buddies/{buddyUserId}/reject`
+- `POST /api/v1/safety/location-shares`
+- `GET /api/v1/safety/location-shares/active`
+- `POST /api/v1/safety/location-shares/{id}/updates`
+- `GET /api/v1/safety/location-shares/{id}/updates`
+- `POST /api/v1/safety/location-shares/{id}/stop`
+
+Location sharing is time-limited, requires an accepted buddy connection, and can be viewed only by the owner or recipient.
 
 ## Notifications API
 
-- `GET /api/v1/notifications?recipientId={userId}&unreadOnly=false`
+- `GET /api/v1/notifications?unreadOnly=false`
 - `POST /api/v1/notifications`
 - `POST /api/v1/notifications/{id}/read`
+- `POST /api/v1/notifications/push-devices`
+
+Notifications support `InApp`, `Email`, `Sms`, and `Push` delivery records. External providers are represented in the data model and can be plugged into the delivery layer next.

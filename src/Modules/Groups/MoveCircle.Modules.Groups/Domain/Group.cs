@@ -11,6 +11,7 @@ public sealed class Group : Entity<Guid>
         Guid id,
         string name,
         string? description,
+        GroupKind kind,
         GroupJoinPolicy joinPolicy,
         IReadOnlyCollection<GroupActivity> activities,
         Guid createdByUserId,
@@ -22,6 +23,7 @@ public sealed class Group : Entity<Guid>
     {
         Name = name;
         Description = description;
+        Kind = kind;
         JoinPolicy = joinPolicy;
         Activities = activities;
         CreatedByUserId = createdByUserId;
@@ -34,6 +36,8 @@ public sealed class Group : Entity<Guid>
     public string Name { get; }
 
     public string? Description { get; }
+
+    public GroupKind Kind { get; }
 
     public GroupJoinPolicy JoinPolicy { get; }
 
@@ -53,6 +57,7 @@ public sealed class Group : Entity<Guid>
         Guid createdByUserId,
         string name,
         string? description,
+        GroupKind kind,
         IEnumerable<GroupActivity>? activities,
         GroupJoinPolicy joinPolicy,
         DateTimeOffset createdAtUtc)
@@ -67,10 +72,16 @@ public sealed class Group : Entity<Guid>
             throw new ArgumentException("Group join policy is invalid.", nameof(joinPolicy));
         }
 
+        if (!Enum.IsDefined(kind))
+        {
+            throw new ArgumentException("Group kind is invalid.", nameof(kind));
+        }
+
         return new Group(
             Guid.CreateVersion7(),
             NormalizeRequired(name, nameof(name), MaxNameLength),
             NormalizeOptional(description, nameof(description), MaxDescriptionLength),
+            kind,
             joinPolicy,
             NormalizeActivities(activities),
             createdByUserId,
@@ -84,6 +95,7 @@ public sealed class Group : Entity<Guid>
         Guid id,
         string name,
         string? description,
+        GroupKind kind,
         GroupJoinPolicy joinPolicy,
         IReadOnlyCollection<GroupActivity> activities,
         Guid createdByUserId,
@@ -96,6 +108,7 @@ public sealed class Group : Entity<Guid>
             id,
             name,
             description,
+            kind,
             joinPolicy,
             activities,
             createdByUserId,

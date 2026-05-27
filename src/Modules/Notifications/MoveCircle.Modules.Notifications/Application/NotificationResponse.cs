@@ -9,3 +9,10 @@ public sealed record NotificationResponse(
     string? DeepLink,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? ReadAtUtc);
+
+public sealed record PushDeviceRegistrationResponse(
+    Guid Id,
+    Guid UserId,
+    string Platform,
+    DateTimeOffset RegisteredAtUtc,
+    DateTimeOffset? LastSeenAtUtc);

@@ -17,4 +17,6 @@ public sealed class NotificationEntity
     public DateTimeOffset CreatedAtUtc { get; set; }
 
     public DateTimeOffset? ReadAtUtc { get; set; }
+
+    public ICollection<NotificationDeliveryEntity> Deliveries { get; set; } = new List<NotificationDeliveryEntity>();
 }

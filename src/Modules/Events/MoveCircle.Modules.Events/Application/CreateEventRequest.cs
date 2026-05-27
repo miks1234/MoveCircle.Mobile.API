@@ -8,6 +8,11 @@ public sealed record EventLocationRequest(
     decimal? Longitude,
     string? Address);
 
+public sealed record EventSensitiveDetailsRequest(
+    bool? ShowLocationBeforeJoin,
+    bool? ShowRouteBeforeJoin,
+    bool? ShowMediaBeforeJoin);
+
 public sealed record CreateEventRequest(
     string Title,
     string? Description,
@@ -16,6 +21,7 @@ public sealed record CreateEventRequest(
     string? LocationName,
     EventLocationRequest? StartingLocation,
     string? RouteGeoJson,
+    EventSensitiveDetailsRequest? SensitiveDetails,
     DateTimeOffset StartsAtUtc,
     DateTimeOffset EndsAtUtc,
     int? Capacity);

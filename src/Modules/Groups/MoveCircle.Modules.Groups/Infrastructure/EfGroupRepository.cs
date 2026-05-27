@@ -320,6 +320,7 @@ internal sealed class EfGroupRepository : IGroupRepository
             Id = group.Id,
             Name = group.Name,
             Description = group.Description,
+            Kind = group.Kind.ToString(),
             JoinPolicy = group.JoinPolicy.ToString(),
             CreatedByUserId = group.CreatedByUserId,
             CreatedAtUtc = group.CreatedAtUtc,
@@ -355,6 +356,7 @@ internal sealed class EfGroupRepository : IGroupRepository
             entity.Id,
             entity.Name,
             entity.Description,
+            Enum.Parse<GroupKind>(entity.Kind),
             Enum.Parse<GroupJoinPolicy>(entity.JoinPolicy),
             entity.Activities
                 .Select(activity => Enum.Parse<GroupActivity>(activity.Activity))

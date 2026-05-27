@@ -32,6 +32,10 @@ public static class UsersModule
             .DisableAntiforgery();
         users.MapGet("/me/profile-image", GetMyProfileImageAsync);
         users.MapGet("/{id:guid}/profile-image", GetProfileImageAsync);
+        users.MapGet("/me/sessions", ListMySessionsAsync);
+        users.MapDelete("/me/sessions/current", RevokeCurrentSessionAsync);
+        users.MapDelete("/me/sessions/{sessionId:guid}", RevokeSessionAsync);
+        users.MapPost("/me/sessions/revoke-others", RevokeOtherSessionsAsync);
 
         return endpoints;
     }
@@ -159,6 +163,65 @@ public static class UsersModule
             : Results.File(file.Content, file.ContentType, file.FileName, enableRangeProcessing: true);
     }
 
+    private static async Task<IResult> ListMySessionsAsync(
+        ClaimsPrincipal user,
+        IUserSessionService service,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        _ = TryGetCurrentSessionId(user, out var currentSessionId);
+        return Results.Ok(await service.ListAsync(userId, currentSessionId, cancellationToken));
+    }
+
+    private static async Task<IResult> RevokeCurrentSessionAsync(
+        ClaimsPrincipal user,
+        IUserSessionService service,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId) ||
+            !TryGetCurrentSessionId(user, out var sessionId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var revoked = await service.RevokeAsync(userId, sessionId, cancellationToken);
+        return revoked ? Results.NoContent() : Results.NotFound();
+    }
+
+    private static async Task<IResult> RevokeSessionAsync(
+        Guid sessionId,
+        ClaimsPrincipal user,
+        IUserSessionService service,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var revoked = await service.RevokeAsync(userId, sessionId, cancellationToken);
+        return revoked ? Results.NoContent() : Results.NotFound();
+    }
+
+    private static async Task<IResult> RevokeOtherSessionsAsync(
+        ClaimsPrincipal user,
+        IUserSessionService service,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId) ||
+            !TryGetCurrentSessionId(user, out var sessionId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var count = await service.RevokeOthersAsync(userId, sessionId, cancellationToken);
+        return Results.Ok(new { RevokedCount = count });
+    }
+
     private static async Task<IResult> ExecuteAsync<TResponse>(Func<Task<TResponse>> action)
     {
         try
@@ -191,5 +254,11 @@ public static class UsersModule
     {
         var value = user.FindFirstValue(ClaimTypes.NameIdentifier);
         return Guid.TryParse(value, out userId);
+    }
+
+    private static bool TryGetCurrentSessionId(ClaimsPrincipal user, out Guid sessionId)
+    {
+        var value = user.FindFirstValue("session_id");
+        return Guid.TryParse(value, out sessionId);
     }
 }

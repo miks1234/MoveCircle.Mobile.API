@@ -20,4 +20,31 @@ public interface IEventRepository
         Guid userId,
         DateTimeOffset joinedAtUtc,
         CancellationToken cancellationToken);
+
+    Task<IReadOnlyCollection<EventJoinRequestResponse>> ListJoinRequestsAsync(
+        Guid eventId,
+        CancellationToken cancellationToken);
+
+    Task<EventJoinDecisionResult> ApproveJoinRequestAsync(
+        Guid eventId,
+        Guid userId,
+        Guid actorUserId,
+        DateTimeOffset respondedAtUtc,
+        CancellationToken cancellationToken);
+
+    Task<EventJoinDecisionResult> RejectJoinRequestAsync(
+        Guid eventId,
+        Guid userId,
+        Guid actorUserId,
+        DateTimeOffset respondedAtUtc,
+        CancellationToken cancellationToken);
+
+    Task<EventJoinDecisionResult> UpsertRecapAsync(
+        Guid eventId,
+        Guid actorUserId,
+        string summary,
+        decimal? distanceKilometers,
+        int? durationMinutes,
+        DateTimeOffset updatedAtUtc,
+        CancellationToken cancellationToken);
 }

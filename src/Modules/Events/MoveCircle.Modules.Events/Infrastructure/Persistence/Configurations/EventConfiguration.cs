@@ -40,6 +40,21 @@ namespace MoveCircle.Modules.Events.Infrastructure.Persistence.Configurations
             entity.Property(e => e.StartingLocationAddress)
                   .HasMaxLength(300);
 
+            entity.Property(e => e.ShowLocationBeforeJoin)
+                  .HasDefaultValue(true);
+
+            entity.Property(e => e.ShowRouteBeforeJoin)
+                  .HasDefaultValue(true);
+
+            entity.Property(e => e.ShowMediaBeforeJoin)
+                  .HasDefaultValue(true);
+
+            entity.Property(e => e.RecapSummary)
+                  .HasMaxLength(4000);
+
+            entity.Property(e => e.RecapDistanceKilometers)
+                  .HasPrecision(8, 2);
+
             entity.Property(e => e.IsCancelled)
                   .HasDefaultValue(false);
 

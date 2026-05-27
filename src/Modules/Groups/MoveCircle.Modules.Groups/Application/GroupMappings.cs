@@ -10,6 +10,7 @@ public static class GroupMappings
             group.Id,
             group.Name,
             group.Description,
+            group.Kind,
             group.JoinPolicy,
             group.Activities,
             group.CreatedByUserId,

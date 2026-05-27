@@ -22,11 +22,16 @@ public static class EventsModule
         events.MapGet("/{id:guid}", GetEventByIdAsync);
         events.MapGet("/{id:guid}/media", ListEventMediaAsync);
         events.MapGet("/{id:guid}/media/{mediaId:guid}", GetEventMediaAsync);
+        events.MapGet("/{id:guid}/join-requests", ListJoinRequestsAsync);
+        events.MapGet("/{id:guid}/recap", GetEventRecapAsync);
         events.MapPost("/", CreateEventAsync);
         events.MapPost("/{id:guid}/media", UploadEventMediaAsync)
             .Accepts<IFormFile>("multipart/form-data")
             .DisableAntiforgery();
         events.MapPost("/{id:guid}/join", JoinEventAsync);
+        events.MapPost("/{id:guid}/join-requests/{userId:guid}/approve", ApproveJoinRequestAsync);
+        events.MapPost("/{id:guid}/join-requests/{userId:guid}/reject", RejectJoinRequestAsync);
+        events.MapPut("/{id:guid}/recap", UpsertEventRecapAsync);
 
         return endpoints;
     }
@@ -102,6 +107,9 @@ public static class EventsModule
                 request.LocationName,
                 request.StartingLocation?.ToDomain(),
                 request.RouteGeoJson,
+                request.SensitiveDetails?.ShowLocationBeforeJoin,
+                request.SensitiveDetails?.ShowRouteBeforeJoin,
+                request.SensitiveDetails?.ShowMediaBeforeJoin,
                 request.StartsAtUtc,
                 request.EndsAtUtc,
                 request.Capacity,
@@ -109,7 +117,7 @@ public static class EventsModule
 
             await repository.AddAsync(appEvent, cancellationToken);
 
-            return Results.Created($"/api/v1/events/{appEvent.Id}", appEvent.ToResponse(canViewRouteDetails: true));
+            return Results.Created($"/api/v1/events/{appEvent.Id}", appEvent.ToResponse(canViewProtectedDetails: true));
         }
         catch (ArgumentException exception)
         {
@@ -149,15 +157,180 @@ public static class EventsModule
 
         var result = await repository.JoinAsync(id, userId, clock.UtcNow, cancellationToken);
 
-        return result switch
+            return result switch
         {
-            EventJoinResult.Success => Results.NoContent(),
+            EventJoinResult.Success => Results.Ok(new JoinEventResponse(
+                id,
+                userId,
+                EventParticipantStatus.Active,
+                "You have joined the event.")),
+            EventJoinResult.PendingApproval => Results.Ok(new JoinEventResponse(
+                id,
+                userId,
+                EventParticipantStatus.Pending,
+                "Join request submitted for approval.")),
             EventJoinResult.NotFound => Results.NotFound(),
             EventJoinResult.AlreadyJoined => Results.Conflict(new { Message = "User has already joined this event." }),
+            EventJoinResult.AlreadyPendingApproval => Results.Conflict(new { Message = "User already has a pending join request for this event." }),
             EventJoinResult.CapacityReached => Results.Conflict(new { Message = "Event capacity has been reached." }),
             EventJoinResult.Cancelled => Results.Conflict(new { Message = "Event has been cancelled." }),
             _ => Results.BadRequest()
         };
+    }
+
+    private static async Task<IResult> ListJoinRequestsAsync(
+        Guid id,
+        ClaimsPrincipal user,
+        IEventRepository repository,
+        IGroupMembershipReader groupMembershipReader,
+        CancellationToken cancellationToken)
+    {
+        var authorizationProblem = await ValidateEventManagerAsync(
+            id,
+            user,
+            repository,
+            groupMembershipReader,
+            cancellationToken);
+
+        if (authorizationProblem is not null)
+        {
+            return authorizationProblem;
+        }
+
+        return Results.Ok(await repository.ListJoinRequestsAsync(id, cancellationToken));
+    }
+
+    private static async Task<IResult> ApproveJoinRequestAsync(
+        Guid id,
+        Guid userId,
+        ClaimsPrincipal user,
+        IEventRepository repository,
+        IGroupMembershipReader groupMembershipReader,
+        ISystemClock clock,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var actorUserId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var authorizationProblem = await ValidateEventManagerAsync(
+            id,
+            user,
+            repository,
+            groupMembershipReader,
+            cancellationToken);
+
+        if (authorizationProblem is not null)
+        {
+            return authorizationProblem;
+        }
+
+        var result = await repository.ApproveJoinRequestAsync(id, userId, actorUserId, clock.UtcNow, cancellationToken);
+        return ToDecisionResult(result);
+    }
+
+    private static async Task<IResult> RejectJoinRequestAsync(
+        Guid id,
+        Guid userId,
+        ClaimsPrincipal user,
+        IEventRepository repository,
+        IGroupMembershipReader groupMembershipReader,
+        ISystemClock clock,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var actorUserId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var authorizationProblem = await ValidateEventManagerAsync(
+            id,
+            user,
+            repository,
+            groupMembershipReader,
+            cancellationToken);
+
+        if (authorizationProblem is not null)
+        {
+            return authorizationProblem;
+        }
+
+        var result = await repository.RejectJoinRequestAsync(id, userId, actorUserId, clock.UtcNow, cancellationToken);
+        return ToDecisionResult(result);
+    }
+
+    private static async Task<IResult> UpsertEventRecapAsync(
+        Guid id,
+        UpsertEventRecapRequest request,
+        ClaimsPrincipal user,
+        IEventRepository repository,
+        IGroupMembershipReader groupMembershipReader,
+        ISystemClock clock,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var actorUserId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var authorizationProblem = await ValidateEventManagerAsync(
+            id,
+            user,
+            repository,
+            groupMembershipReader,
+            cancellationToken);
+
+        if (authorizationProblem is not null)
+        {
+            return authorizationProblem;
+        }
+
+        var result = await repository.UpsertRecapAsync(
+            id,
+            actorUserId,
+            request.Summary,
+            request.DistanceKilometers,
+            request.DurationMinutes,
+            clock.UtcNow,
+            cancellationToken);
+
+        return result switch
+        {
+            EventJoinDecisionResult.Success => Results.NoContent(),
+            EventJoinDecisionResult.RequestNotFound => Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["recap"] = ["Recap summary is required and cannot exceed 4000 characters."]
+            }),
+            _ => ToDecisionResult(result)
+        };
+    }
+
+    private static async Task<IResult> GetEventRecapAsync(
+        Guid id,
+        ClaimsPrincipal user,
+        IEventRepository repository,
+        IGroupMembershipReader groupMembershipReader,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var appEvent = await repository.GetByIdAsync(id, cancellationToken);
+        if (appEvent is null)
+        {
+            return Results.NotFound();
+        }
+
+        if (!CanViewEventMedia(appEvent, await CanViewProtectedEventDetailsAsync(appEvent, userId, repository, groupMembershipReader, cancellationToken)))
+        {
+            return Results.Forbid();
+        }
+
+        var response = appEvent.ToResponse(canViewProtectedDetails: true).Recap;
+        return response is null ? Results.NotFound() : Results.Ok(response);
     }
 
     private static async Task<IResult> UploadEventMediaAsync(
@@ -229,7 +402,8 @@ public static class EventsModule
             return Results.NotFound();
         }
 
-        if (!await CanViewProtectedEventDetailsAsync(appEvent, userId, repository, groupMembershipReader, cancellationToken))
+        var canViewProtectedDetails = await CanViewProtectedEventDetailsAsync(appEvent, userId, repository, groupMembershipReader, cancellationToken);
+        if (!CanViewEventMedia(appEvent, canViewProtectedDetails))
         {
             return Results.Forbid();
         }
@@ -257,7 +431,8 @@ public static class EventsModule
             return Results.NotFound();
         }
 
-        if (!await CanViewProtectedEventDetailsAsync(appEvent, userId, repository, groupMembershipReader, cancellationToken))
+        var canViewProtectedDetails = await CanViewProtectedEventDetailsAsync(appEvent, userId, repository, groupMembershipReader, cancellationToken);
+        if (!CanViewEventMedia(appEvent, canViewProtectedDetails))
         {
             return Results.Forbid();
         }
@@ -323,6 +498,50 @@ public static class EventsModule
         return appEvent.Visibility is EventVisibility.Group &&
             appEvent.GroupId is Guid groupId &&
             await groupMembershipReader.IsAdminAsync(groupId, userId, cancellationToken);
+    }
+
+    private static bool CanViewEventMedia(Event appEvent, bool canViewProtectedDetails)
+    {
+        return appEvent.ShowMediaBeforeJoin || canViewProtectedDetails;
+    }
+
+    private static async Task<IResult?> ValidateEventManagerAsync(
+        Guid eventId,
+        ClaimsPrincipal user,
+        IEventRepository repository,
+        IGroupMembershipReader groupMembershipReader,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var appEvent = await repository.GetByIdAsync(eventId, cancellationToken);
+        if (appEvent is null)
+        {
+            return Results.NotFound();
+        }
+
+        if (await CanManageEventMediaAsync(appEvent, userId, groupMembershipReader, cancellationToken))
+        {
+            return null;
+        }
+
+        return Results.Forbid();
+    }
+
+    private static IResult ToDecisionResult(EventJoinDecisionResult result)
+    {
+        return result switch
+        {
+            EventJoinDecisionResult.Success => Results.NoContent(),
+            EventJoinDecisionResult.NotFound => Results.NotFound(),
+            EventJoinDecisionResult.Forbidden => Results.Forbid(),
+            EventJoinDecisionResult.RequestNotFound => Results.NotFound(),
+            EventJoinDecisionResult.AlreadyJoined => Results.Conflict(new { Message = "User has already joined this event." }),
+            _ => Results.BadRequest()
+        };
     }
 
     private static bool TryGetCurrentUserId(ClaimsPrincipal user, out Guid userId)

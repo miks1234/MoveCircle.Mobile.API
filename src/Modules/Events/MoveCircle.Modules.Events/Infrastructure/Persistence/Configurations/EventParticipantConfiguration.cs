@@ -15,6 +15,11 @@ namespace MoveCircle.Modules.Events.Infrastructure.Persistence.Configurations
 
             entity.HasKey(e => new { e.EventId, e.UserId });
 
+            entity.Property(e => e.Status)
+                  .IsRequired()
+                  .HasMaxLength(20)
+                  .HasDefaultValue("Active");
+
             entity.HasOne(e => e.Event)
                   .WithMany(e => e.Participants)
                   .HasForeignKey(e => e.EventId)

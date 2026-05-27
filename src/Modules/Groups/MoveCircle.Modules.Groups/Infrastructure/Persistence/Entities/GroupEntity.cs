@@ -8,6 +8,8 @@ public sealed class GroupEntity
 
     public string? Description { get; set; }
 
+    public string Kind { get; set; } = "Community";
+
     public string JoinPolicy { get; set; } = string.Empty;
 
     public Guid CreatedByUserId { get; set; }

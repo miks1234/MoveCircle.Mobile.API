@@ -6,6 +6,7 @@ public sealed record GroupResponse(
     Guid Id,
     string Name,
     string? Description,
+    GroupKind Kind,
     GroupJoinPolicy JoinPolicy,
     IReadOnlyCollection<GroupActivity> Activities,
     Guid CreatedByUserId,

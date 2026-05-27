@@ -21,12 +21,21 @@ public sealed class Event : Entity<Guid>
         string? locationName,
         EventLocation? startingLocation,
         string? routeGeoJson,
+        bool showLocationBeforeJoin,
+        bool showRouteBeforeJoin,
+        bool showMediaBeforeJoin,
         DateTimeOffset startsAtUtc,
         DateTimeOffset endsAtUtc,
         int? capacity,
         DateTimeOffset createdAtUtc,
         int participantCount,
-        bool isCancelled)
+        bool isCancelled,
+        string? recapSummary,
+        decimal? recapDistanceKilometers,
+        int? recapDurationMinutes,
+        DateTimeOffset? recapCreatedAtUtc,
+        Guid? recapCreatedByUserId,
+        DateTimeOffset? recapUpdatedAtUtc)
         : base(id)
     {
         OrganizerId = organizerId;
@@ -37,12 +46,21 @@ public sealed class Event : Entity<Guid>
         LocationName = locationName;
         StartingLocation = startingLocation;
         RouteGeoJson = routeGeoJson;
+        ShowLocationBeforeJoin = showLocationBeforeJoin;
+        ShowRouteBeforeJoin = showRouteBeforeJoin;
+        ShowMediaBeforeJoin = showMediaBeforeJoin;
         StartsAtUtc = startsAtUtc;
         EndsAtUtc = endsAtUtc;
         Capacity = capacity;
         CreatedAtUtc = createdAtUtc;
         ParticipantCount = participantCount;
         IsCancelled = isCancelled;
+        RecapSummary = recapSummary;
+        RecapDistanceKilometers = recapDistanceKilometers;
+        RecapDurationMinutes = recapDurationMinutes;
+        RecapCreatedAtUtc = recapCreatedAtUtc;
+        RecapCreatedByUserId = recapCreatedByUserId;
+        RecapUpdatedAtUtc = recapUpdatedAtUtc;
     }
 
     public Guid OrganizerId { get; }
@@ -61,6 +79,12 @@ public sealed class Event : Entity<Guid>
 
     public string? RouteGeoJson { get; }
 
+    public bool ShowLocationBeforeJoin { get; }
+
+    public bool ShowRouteBeforeJoin { get; }
+
+    public bool ShowMediaBeforeJoin { get; }
+
     public DateTimeOffset StartsAtUtc { get; }
 
     public DateTimeOffset EndsAtUtc { get; }
@@ -73,6 +97,18 @@ public sealed class Event : Entity<Guid>
 
     public bool IsCancelled { get; }
 
+    public string? RecapSummary { get; }
+
+    public decimal? RecapDistanceKilometers { get; }
+
+    public int? RecapDurationMinutes { get; }
+
+    public DateTimeOffset? RecapCreatedAtUtc { get; }
+
+    public Guid? RecapCreatedByUserId { get; }
+
+    public DateTimeOffset? RecapUpdatedAtUtc { get; }
+
     public static Event Create(
         Guid organizerId,
         string title,
@@ -82,6 +118,9 @@ public sealed class Event : Entity<Guid>
         string? locationName,
         EventLocation? startingLocation,
         string? routeGeoJson,
+        bool? showLocationBeforeJoin,
+        bool? showRouteBeforeJoin,
+        bool? showMediaBeforeJoin,
         DateTimeOffset startsAtUtc,
         DateTimeOffset endsAtUtc,
         int? capacity,
@@ -96,6 +135,7 @@ public sealed class Event : Entity<Guid>
         ValidateCapacity(capacity);
         ValidateVisibility(visibility, groupId);
         ValidateRoute(startingLocation, routeGeoJson);
+        var defaultShowBeforeJoin = visibility is EventVisibility.Public;
 
         return new Event(
             Guid.CreateVersion7(),
@@ -107,12 +147,21 @@ public sealed class Event : Entity<Guid>
             NormalizeOptional(locationName, nameof(locationName), MaxLocationNameLength),
             NormalizeStartingLocation(startingLocation),
             NormalizeOptional(routeGeoJson, nameof(routeGeoJson), MaxRouteGeoJsonLength),
+            showLocationBeforeJoin ?? defaultShowBeforeJoin,
+            showRouteBeforeJoin ?? defaultShowBeforeJoin,
+            showMediaBeforeJoin ?? defaultShowBeforeJoin,
             startsAtUtc,
             endsAtUtc,
             capacity,
             createdAtUtc,
             participantCount: 0,
-            isCancelled: false);
+            isCancelled: false,
+            recapSummary: null,
+            recapDistanceKilometers: null,
+            recapDurationMinutes: null,
+            recapCreatedAtUtc: null,
+            recapCreatedByUserId: null,
+            recapUpdatedAtUtc: null);
     }
 
     internal static Event Rehydrate(
@@ -125,12 +174,21 @@ public sealed class Event : Entity<Guid>
         string? locationName,
         EventLocation? startingLocation,
         string? routeGeoJson,
+        bool showLocationBeforeJoin,
+        bool showRouteBeforeJoin,
+        bool showMediaBeforeJoin,
         DateTimeOffset startsAtUtc,
         DateTimeOffset endsAtUtc,
         int? capacity,
         int participantCount,
         DateTimeOffset createdAtUtc,
-        bool isCancelled)
+        bool isCancelled,
+        string? recapSummary,
+        decimal? recapDistanceKilometers,
+        int? recapDurationMinutes,
+        DateTimeOffset? recapCreatedAtUtc,
+        Guid? recapCreatedByUserId,
+        DateTimeOffset? recapUpdatedAtUtc)
     {
         return new Event(
             id,
@@ -142,12 +200,21 @@ public sealed class Event : Entity<Guid>
             locationName,
             startingLocation,
             routeGeoJson,
+            showLocationBeforeJoin,
+            showRouteBeforeJoin,
+            showMediaBeforeJoin,
             startsAtUtc,
             endsAtUtc,
             capacity,
             createdAtUtc,
             participantCount,
-            isCancelled);
+            isCancelled,
+            recapSummary,
+            recapDistanceKilometers,
+            recapDurationMinutes,
+            recapCreatedAtUtc,
+            recapCreatedByUserId,
+            recapUpdatedAtUtc);
     }
 
     private static void ValidateCapacity(int? capacity)

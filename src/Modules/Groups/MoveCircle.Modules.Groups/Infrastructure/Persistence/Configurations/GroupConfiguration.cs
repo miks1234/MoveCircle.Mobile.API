@@ -18,6 +18,11 @@ internal sealed class GroupConfiguration : IEntityTypeConfiguration<GroupEntity>
         entity.Property(group => group.Description)
             .HasMaxLength(1000);
 
+        entity.Property(group => group.Kind)
+            .IsRequired()
+            .HasMaxLength(32)
+            .HasDefaultValue("Community");
+
         entity.Property(group => group.JoinPolicy)
             .IsRequired()
             .HasMaxLength(32);

@@ -9,7 +9,17 @@ public interface INotificationRepository
         bool unreadOnly,
         CancellationToken cancellationToken);
 
-    Task AddAsync(Notification notification, CancellationToken cancellationToken);
+    Task AddAsync(
+        Notification notification,
+        IReadOnlyCollection<NotificationChannel> channels,
+        CancellationToken cancellationToken);
 
     Task<bool> MarkReadAsync(Guid id, DateTimeOffset readAtUtc, CancellationToken cancellationToken);
+
+    Task<PushDeviceRegistrationResponse> RegisterPushDeviceAsync(
+        Guid userId,
+        string deviceToken,
+        string platform,
+        DateTimeOffset registeredAtUtc,
+        CancellationToken cancellationToken);
 }

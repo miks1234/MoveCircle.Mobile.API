@@ -1,3 +1,5 @@
+using MoveCircle.Modules.Notifications.Domain;
+
 namespace MoveCircle.Modules.Notifications.Application;
 
 public sealed record CreateNotificationRequest(
@@ -5,4 +7,9 @@ public sealed record CreateNotificationRequest(
     string Type,
     string Title,
     string Body,
-    string? DeepLink);
+    string? DeepLink,
+    IReadOnlyCollection<NotificationChannel>? Channels);
+
+public sealed record RegisterPushDeviceRequest(
+    string DeviceToken,
+    string Platform);

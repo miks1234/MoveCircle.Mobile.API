@@ -86,6 +86,7 @@ public static class GroupsModule
                 userId,
                 request.Name,
                 request.Description,
+                request.Kind ?? GroupKind.Community,
                 request.Activities,
                 request.JoinPolicy,
                 clock.UtcNow);

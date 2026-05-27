@@ -17,10 +17,13 @@
   <ItemGroup>
     <ProjectReference Include="..\MoveCircle.Infrastructure.SqlServer\MoveCircle.Infrastructure.SqlServer.csproj" />
     <ProjectReference Include="..\MoveCircle.Infrastructure.Media\MoveCircle.Infrastructure.Media.csproj" />
+    <ProjectReference Include="..\Modules\Advertising\MoveCircle.Modules.Advertising\MoveCircle.Modules.Advertising.csproj" />
     <ProjectReference Include="..\Modules\Events\MoveCircle.Modules.Events\MoveCircle.Modules.Events.csproj" />
     <ProjectReference Include="..\Modules\Groups\MoveCircle.Modules.Groups\MoveCircle.Modules.Groups.csproj" />
     <ProjectReference Include="..\Modules\Notifications\MoveCircle.Modules.Notifications\MoveCircle.Modules.Notifications.csproj" />
     <ProjectReference Include="..\Modules\Posts\MoveCircle.Modules.Posts\MoveCircle.Modules.Posts.csproj" />
+    <ProjectReference Include="..\Modules\Safety\MoveCircle.Modules.Safety\MoveCircle.Modules.Safety.csproj" />
+    <ProjectReference Include="..\Modules\TrainingPrograms\MoveCircle.Modules.TrainingPrograms\MoveCircle.Modules.TrainingPrograms.csproj" />
     <ProjectReference Include="..\Modules\Users\MoveCircle.Modules.Users\MoveCircle.Modules.Users.csproj" />
   </ItemGroup>
 
