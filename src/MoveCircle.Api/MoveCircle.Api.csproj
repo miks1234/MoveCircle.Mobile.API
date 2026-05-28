@@ -20,6 +20,7 @@
     <ProjectReference Include="..\Modules\Advertising\MoveCircle.Modules.Advertising\MoveCircle.Modules.Advertising.csproj" />
     <ProjectReference Include="..\Modules\Events\MoveCircle.Modules.Events\MoveCircle.Modules.Events.csproj" />
     <ProjectReference Include="..\Modules\Groups\MoveCircle.Modules.Groups\MoveCircle.Modules.Groups.csproj" />
+    <ProjectReference Include="..\Modules\Messaging\MoveCircle.Modules.Messaging\MoveCircle.Modules.Messaging.csproj" />
     <ProjectReference Include="..\Modules\Notifications\MoveCircle.Modules.Notifications\MoveCircle.Modules.Notifications.csproj" />
     <ProjectReference Include="..\Modules\Posts\MoveCircle.Modules.Posts\MoveCircle.Modules.Posts.csproj" />
     <ProjectReference Include="..\Modules\Safety\MoveCircle.Modules.Safety\MoveCircle.Modules.Safety.csproj" />

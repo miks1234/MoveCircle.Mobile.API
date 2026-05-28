@@ -27,6 +27,7 @@ public static class GroupsModule
             .Accepts<IFormFile>("multipart/form-data")
             .DisableAntiforgery();
         groups.MapPost("/{id:guid}/join", JoinGroupAsync);
+        groups.MapDelete("/{id:guid}/members/me", LeaveGroupAsync);
         groups.MapGet("/{id:guid}/members", ListMembersAsync);
         groups.MapGet("/{id:guid}/join-requests", ListPendingJoinRequestsAsync);
         groups.MapPost("/{id:guid}/join-requests/{userId:guid}/approve", ApproveJoinRequestAsync);
@@ -198,6 +199,31 @@ public static class GroupsModule
             GroupJoinRequestResult.AlreadyActiveMember => Results.Conflict(new { Message = "User is already an active member of this group." }),
             GroupJoinRequestResult.AlreadyPendingApproval => Results.Conflict(new { Message = "User already has a pending join request for this group." }),
             GroupJoinRequestResult.InviteOnly => Results.Problem(title: "This group is invite only.", statusCode: StatusCodes.Status403Forbidden),
+            _ => Results.BadRequest()
+        };
+    }
+
+    private static async Task<IResult> LeaveGroupAsync(
+        Guid id,
+        ClaimsPrincipal user,
+        IGroupRepository repository,
+        ISystemClock clock,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var result = await repository.LeaveAsync(id, userId, clock.UtcNow, cancellationToken);
+
+        return result switch
+        {
+            GroupLeaveResult.Left => Results.NoContent(),
+            GroupLeaveResult.PendingRequestCancelled => Results.NoContent(),
+            GroupLeaveResult.NotFound => Results.NotFound(),
+            GroupLeaveResult.NotMember => Results.Conflict(new { Message = "User is not an active or pending member of this group." }),
+            GroupLeaveResult.LastAdmin => Results.Conflict(new { Message = "The last active admin cannot leave the group. Promote another admin first." }),
             _ => Results.BadRequest()
         };
     }

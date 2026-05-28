@@ -33,4 +33,8 @@ public sealed class UserAccountEntity
     public ICollection<UserTokenEntity> Tokens { get; set; } = new List<UserTokenEntity>();
 
     public ICollection<UserSessionEntity> Sessions { get; set; } = new List<UserSessionEntity>();
+
+    public ICollection<UserFollowEntity> Following { get; set; } = new List<UserFollowEntity>();
+
+    public ICollection<UserFollowEntity> Followers { get; set; } = new List<UserFollowEntity>();
 }

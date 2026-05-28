@@ -30,6 +30,12 @@ public interface IGroupRepository
         DateTimeOffset requestedAtUtc,
         CancellationToken cancellationToken);
 
+    Task<GroupLeaveResult> LeaveAsync(
+        Guid groupId,
+        Guid userId,
+        DateTimeOffset leftAtUtc,
+        CancellationToken cancellationToken);
+
     Task<IReadOnlyCollection<GroupMember>> ListMembersAsync(
         Guid groupId,
         CancellationToken cancellationToken);

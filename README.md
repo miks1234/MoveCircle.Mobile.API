@@ -13,6 +13,7 @@ The solution is organized around independently owned modules that are composed b
 - `src/Modules/Advertising/MoveCircle.Modules.Advertising` - deals, sponsored content, races, and paid activity promotions.
 - `src/Modules/Events/MoveCircle.Modules.Events` - public and group events that app users can join.
 - `src/Modules/Groups/MoveCircle.Modules.Groups` - activity groups, memberships, admins, and join approvals.
+- `src/Modules/Messaging/MoveCircle.Modules.Messaging` - direct chat, message requests, and follower-based messaging permissions.
 - `src/Modules/Notifications/MoveCircle.Modules.Notifications` - user notifications and read state.
 - `src/Modules/Posts/MoveCircle.Modules.Posts` - the first feature module for social posts.
 - `src/Modules/Safety/MoveCircle.Modules.Safety` - buddy connections and time-limited location sharing.
@@ -86,6 +87,14 @@ You can also browse to `http://localhost:5153/docs`, which redirects to Swagger 
 - `PUT /api/v1/users/me/profile-image`
 - `GET /api/v1/users/me/profile-image`
 - `GET /api/v1/users/{id}/profile-image`
+- `POST /api/v1/users/me/following/{followedUserId}`
+- `DELETE /api/v1/users/me/following/{followedUserId}`
+- `GET /api/v1/users/me/followers`
+- `GET /api/v1/users/me/following`
+- `GET /api/v1/users/me/relationship`
+- `GET /api/v1/users/{id}/followers`
+- `GET /api/v1/users/{id}/following`
+- `GET /api/v1/users/{id}/relationship`
 - `GET /api/v1/users/me/sessions`
 - `DELETE /api/v1/users/me/sessions/current`
 - `DELETE /api/v1/users/me/sessions/{sessionId}`
@@ -94,6 +103,8 @@ You can also browse to `http://localhost:5153/docs`, which redirects to Swagger 
 For local testing, sign-up returns the `setPasswordToken` and setup URL that a SendGrid email will eventually carry. Setting the first password also confirms the user's email address.
 
 Password rules are configured under `Users:Password` in appsettings.
+
+Users can follow each other independently of group membership. Follow/unfollow reads the acting user from the bearer token; `followedUserId` is the other user being followed. The relationship endpoint returns follower/following counts plus whether the current signed-in user follows the target user and whether the target user follows them.
 
 ## Authentication
 
@@ -106,6 +117,8 @@ The API applies a global fixed-window rate limit of 120 requests per minute per 
 - `GET /api/v1/posts`
 - `GET /api/v1/posts/{id}`
 - `POST /api/v1/posts`
+
+`GET /api/v1/posts` is the signed-in user's feed. Posts from the current user and people they follow are ordered ahead of the general newest-first stream, and the response marks those posts with `isFavoredInFeed`.
 
 ## Events API
 
@@ -164,6 +177,7 @@ Event media follows the same visibility rule. Uploading event media is limited t
 - `PUT /api/v1/groups/{id}/profile-image`
 - `GET /api/v1/groups/{id}/profile-image`
 - `POST /api/v1/groups/{id}/join`
+- `DELETE /api/v1/groups/{id}/members/me`
 - `GET /api/v1/groups/{id}/members`
 - `GET /api/v1/groups/{id}/join-requests`
 - `POST /api/v1/groups/{id}/join-requests/{userId}/approve`
@@ -171,6 +185,20 @@ Event media follows the same visibility rule. Uploading event media is limited t
 - `POST /api/v1/groups/{id}/admins/{userId}`
 
 Groups support multiple activities such as `Running`, `Cycling`, and `Hiking`, and are classified as `Community`, `Organization`, or `Business`. The group creator is added as an `Admin`; admins can approve/reject join requests and promote active members to admin.
+
+Leaving a group reads the leaving user from the bearer token. Pending join requests can be cancelled with the same endpoint. The last active admin must promote another admin before leaving.
+
+## Chats API
+
+- `GET /api/v1/chats/conversations`
+- `POST /api/v1/chats/conversations`
+- `GET /api/v1/chats/conversations/{id}/messages`
+- `POST /api/v1/chats/conversations/{id}/messages`
+- `GET /api/v1/chats/message-requests`
+- `POST /api/v1/chats/message-requests/{id}/approve`
+- `POST /api/v1/chats/message-requests/{id}/reject`
+
+Starting a chat with someone the signed-in user follows creates an active conversation and sends the first message immediately. Starting a chat with someone they do not follow creates a pending message request; only the recipient can approve or reject it. Messages can only be added to active conversations.
 
 ## Advertising API
 

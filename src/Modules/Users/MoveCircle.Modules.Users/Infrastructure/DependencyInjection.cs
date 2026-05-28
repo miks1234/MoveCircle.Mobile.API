@@ -8,6 +8,7 @@ using MoveCircle.Modules.Users.Application;
 using MoveCircle.Modules.Users.Infrastructure.Authentication;
 using MoveCircle.Modules.Users.Infrastructure.Persistence;
 using MoveCircle.Modules.Users.Infrastructure.Persistence.Entities;
+using MoveCircle.SharedKernel.Users;
 using AppClock = MoveCircle.SharedKernel.Time.ISystemClock;
 using AppSystemClock = MoveCircle.SharedKernel.Time.SystemClock;
 
@@ -30,6 +31,10 @@ public static class DependencyInjection
         services.AddScoped<IUserAccountService, UserAccountService>();
         services.AddScoped<IUserProfileImageService, UserProfileImageService>();
         services.AddScoped<IUserSessionService, UserSessionService>();
+        services.AddScoped<UserFollowService>();
+        services.AddScoped<IUserFollowService>(provider => provider.GetRequiredService<UserFollowService>());
+        services.AddScoped<IUserFollowReader>(provider => provider.GetRequiredService<UserFollowService>());
+        services.AddScoped<IUserDirectoryReader, UserDirectoryReader>();
         services.AddScoped<IModuleDatabaseMigrator, UsersModuleDatabaseMigrator>();
         services.AddAuthentication(UserSessionAuthenticationDefaults.AuthenticationScheme)
             .AddScheme<AuthenticationSchemeOptions, UserSessionAuthenticationHandler>(

@@ -4,7 +4,10 @@ namespace MoveCircle.Modules.Posts.Application;
 
 public interface IPostRepository
 {
-    Task<IReadOnlyCollection<Post>> ListAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyCollection<Post>> ListFeedAsync(
+        Guid currentUserId,
+        IReadOnlyCollection<Guid> followedAuthorIds,
+        CancellationToken cancellationToken);
 
     Task<Post?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
 

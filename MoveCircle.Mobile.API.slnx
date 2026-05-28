@@ -15,6 +15,9 @@
   <Folder Name="/src/Modules/Groups/">
     <Project Path="src/Modules/Groups/MoveCircle.Modules.Groups/MoveCircle.Modules.Groups.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Messaging/">
+    <Project Path="src/Modules/Messaging/MoveCircle.Modules.Messaging/MoveCircle.Modules.Messaging.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Notifications/">
     <Project Path="src/Modules/Notifications/MoveCircle.Modules.Notifications/MoveCircle.Modules.Notifications.csproj" />
   </Folder>

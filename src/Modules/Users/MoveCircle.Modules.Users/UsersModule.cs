@@ -31,7 +31,15 @@ public static class UsersModule
             .Accepts<IFormFile>("multipart/form-data")
             .DisableAntiforgery();
         users.MapGet("/me/profile-image", GetMyProfileImageAsync);
+        users.MapGet("/me/followers", ListMyFollowersAsync);
+        users.MapGet("/me/following", ListMyFollowingAsync);
+        users.MapPost("/me/following/{followedUserId:guid}", FollowAsync);
+        users.MapDelete("/me/following/{followedUserId:guid}", UnfollowAsync);
+        users.MapGet("/me/relationship", GetMyRelationshipSummaryAsync);
         users.MapGet("/{id:guid}/profile-image", GetProfileImageAsync);
+        users.MapGet("/{id:guid}/followers", ListFollowersAsync);
+        users.MapGet("/{id:guid}/following", ListFollowingAsync);
+        users.MapGet("/{id:guid}/relationship", GetRelationshipSummaryAsync);
         users.MapGet("/me/sessions", ListMySessionsAsync);
         users.MapDelete("/me/sessions/current", RevokeCurrentSessionAsync);
         users.MapDelete("/me/sessions/{sessionId:guid}", RevokeSessionAsync);
@@ -163,6 +171,120 @@ public static class UsersModule
             : Results.File(file.Content, file.ContentType, file.FileName, enableRangeProcessing: true);
     }
 
+    private static async Task<IResult> FollowAsync(
+        Guid followedUserId,
+        ClaimsPrincipal user,
+        IUserFollowService service,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var result = await service.FollowAsync(userId, followedUserId, cancellationToken);
+        return result.Status switch
+        {
+            UserFollowActionStatus.Followed => Results.Created($"/api/v1/users/me/following/{followedUserId}", result),
+            UserFollowActionStatus.AlreadyFollowing => Results.Ok(result),
+            UserFollowActionStatus.NotFound => Results.NotFound(),
+            UserFollowActionStatus.CannotFollowSelf => SelfFollowValidationProblem(),
+            _ => Results.Ok(result)
+        };
+    }
+
+    private static async Task<IResult> UnfollowAsync(
+        Guid followedUserId,
+        ClaimsPrincipal user,
+        IUserFollowService service,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var result = await service.UnfollowAsync(userId, followedUserId, cancellationToken);
+        return result.Status switch
+        {
+            UserFollowActionStatus.NotFound => Results.NotFound(),
+            UserFollowActionStatus.CannotFollowSelf => SelfFollowValidationProblem(),
+            _ => Results.NoContent()
+        };
+    }
+
+    private static async Task<IResult> ListMyFollowersAsync(
+        ClaimsPrincipal user,
+        IUserFollowService service,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        return await ListFollowersAsync(userId, service, cancellationToken);
+    }
+
+    private static async Task<IResult> ListMyFollowingAsync(
+        ClaimsPrincipal user,
+        IUserFollowService service,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        return await ListFollowingAsync(userId, service, cancellationToken);
+    }
+
+    private static async Task<IResult> GetMyRelationshipSummaryAsync(
+        ClaimsPrincipal user,
+        IUserFollowService service,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        return await GetRelationshipSummaryAsync(userId, user, service, cancellationToken);
+    }
+
+    private static async Task<IResult> ListFollowersAsync(
+        Guid id,
+        IUserFollowService service,
+        CancellationToken cancellationToken)
+    {
+        var followers = await service.ListFollowersAsync(id, cancellationToken);
+        return followers is null ? Results.NotFound() : Results.Ok(followers);
+    }
+
+    private static async Task<IResult> ListFollowingAsync(
+        Guid id,
+        IUserFollowService service,
+        CancellationToken cancellationToken)
+    {
+        var following = await service.ListFollowingAsync(id, cancellationToken);
+        return following is null ? Results.NotFound() : Results.Ok(following);
+    }
+
+    private static async Task<IResult> GetRelationshipSummaryAsync(
+        Guid id,
+        ClaimsPrincipal user,
+        IUserFollowService service,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var summary = await service.GetSummaryAsync(userId, id, cancellationToken);
+        return summary is null ? Results.NotFound() : Results.Ok(summary);
+    }
+
     private static async Task<IResult> ListMySessionsAsync(
         ClaimsPrincipal user,
         IUserSessionService service,
@@ -260,5 +382,13 @@ public static class UsersModule
     {
         var value = user.FindFirstValue("session_id");
         return Guid.TryParse(value, out sessionId);
+    }
+
+    private static IResult SelfFollowValidationProblem()
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]>
+        {
+            ["followedUserId"] = ["A user cannot follow themselves."]
+        });
     }
 }

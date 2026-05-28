@@ -4,7 +4,7 @@ namespace MoveCircle.Modules.Posts.Application;
 
 internal static class PostMappings
 {
-    public static PostResponse ToResponse(this Post post)
+    public static PostResponse ToResponse(this Post post, bool isFavoredInFeed = false)
     {
         return new PostResponse(
             post.Id,
@@ -12,6 +12,7 @@ internal static class PostMappings
             post.Body,
             post.CreatedAtUtc,
             post.UpdatedAtUtc,
-            post.IsDeleted);
+            post.IsDeleted,
+            isFavoredInFeed);
     }
 }

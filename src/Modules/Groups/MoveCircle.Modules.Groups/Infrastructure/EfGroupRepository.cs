@@ -144,6 +144,59 @@ internal sealed class EfGroupRepository : IGroupRepository
             : GroupJoinRequestResult.PendingApproval;
     }
 
+    public async Task<GroupLeaveResult> LeaveAsync(
+        Guid groupId,
+        Guid userId,
+        DateTimeOffset leftAtUtc,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        var group = await dbContext.Groups
+            .Include(candidate => candidate.Memberships)
+            .SingleOrDefaultAsync(candidate => candidate.Id == groupId, cancellationToken);
+
+        if (group is null)
+        {
+            return GroupLeaveResult.NotFound;
+        }
+
+        var active = GroupMembershipStatus.Active.ToString();
+        var pending = GroupMembershipStatus.Pending.ToString();
+        var admin = GroupMemberRole.Admin.ToString();
+        var membership = group.Memberships.SingleOrDefault(candidate => candidate.UserId == userId);
+
+        if (membership is null ||
+            membership.Status != active && membership.Status != pending)
+        {
+            return GroupLeaveResult.NotMember;
+        }
+
+        if (membership.Status == active &&
+            membership.Role == admin &&
+            !group.Memberships.Any(candidate =>
+                candidate.UserId != userId &&
+                candidate.Status == active &&
+                candidate.Role == admin))
+        {
+            return GroupLeaveResult.LastAdmin;
+        }
+
+        var wasPending = membership.Status == pending;
+        membership.Status = GroupMembershipStatus.Removed.ToString();
+        membership.Role = GroupMemberRole.Member.ToString();
+        membership.RespondedAtUtc = leftAtUtc;
+        membership.RespondedByUserId = userId;
+        group.UpdatedAtUtc = leftAtUtc;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return wasPending
+            ? GroupLeaveResult.PendingRequestCancelled
+            : GroupLeaveResult.Left;
+    }
+
     public async Task<IReadOnlyCollection<GroupMember>> ListMembersAsync(
         Guid groupId,
         CancellationToken cancellationToken)

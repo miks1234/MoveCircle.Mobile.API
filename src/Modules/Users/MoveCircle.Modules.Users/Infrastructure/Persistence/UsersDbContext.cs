@@ -16,6 +16,8 @@ public sealed class UsersDbContext : DbContext
 
     public DbSet<UserSessionEntity> UserSessions => Set<UserSessionEntity>();
 
+    public DbSet<UserFollowEntity> UserFollows => Set<UserFollowEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("users");

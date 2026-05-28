@@ -6,4 +6,5 @@ public sealed record PostResponse(
     string Body,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? UpdatedAtUtc,
-    bool IsDeleted);
+    bool IsDeleted,
+    bool IsFavoredInFeed);

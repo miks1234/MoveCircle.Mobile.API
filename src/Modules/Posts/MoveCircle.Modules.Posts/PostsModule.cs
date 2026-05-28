@@ -1,9 +1,11 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using MoveCircle.Modules.Posts.Application;
 using MoveCircle.Modules.Posts.Domain;
 using MoveCircle.SharedKernel.Time;
+using MoveCircle.SharedKernel.Users;
 
 namespace MoveCircle.Modules.Posts;
 
@@ -23,11 +25,23 @@ public static class PostsModule
     }
 
     private static async Task<IResult> ListPostsAsync(
+        ClaimsPrincipal user,
         IPostRepository repository,
+        IUserFollowReader followReader,
         CancellationToken cancellationToken)
     {
-        var posts = await repository.ListAsync(cancellationToken);
-        return Results.Ok(posts.Select(post => post.ToResponse()));
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var followedAuthorIds = await followReader.GetFollowingIdsAsync(userId, cancellationToken);
+        var favoredAuthorIds = followedAuthorIds
+            .Append(userId)
+            .ToHashSet();
+
+        var posts = await repository.ListFeedAsync(userId, followedAuthorIds, cancellationToken);
+        return Results.Ok(posts.Select(post => post.ToResponse(favoredAuthorIds.Contains(post.AuthorId))));
     }
 
     private static async Task<IResult> GetPostByIdAsync(
@@ -41,13 +55,19 @@ public static class PostsModule
 
     private static async Task<IResult> CreatePostAsync(
         CreatePostRequest request,
+        ClaimsPrincipal user,
         IPostRepository repository,
         ISystemClock clock,
         CancellationToken cancellationToken)
     {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
         try
         {
-            var post = Post.Create(request.AuthorId, request.Body, clock.UtcNow);
+            var post = Post.Create(userId, request.Body, clock.UtcNow);
 
             await repository.AddAsync(post, cancellationToken);
 
@@ -60,5 +80,11 @@ public static class PostsModule
                 ["post"] = [exception.Message]
             });
         }
+    }
+
+    private static bool TryGetCurrentUserId(ClaimsPrincipal user, out Guid userId)
+    {
+        var value = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        return Guid.TryParse(value, out userId);
     }
 }

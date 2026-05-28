@@ -15,12 +15,22 @@ internal sealed class EfPostRepository : IPostRepository
         this.dbContext = dbContext;
     }
 
-    public async Task<IReadOnlyCollection<Post>> ListAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyCollection<Post>> ListFeedAsync(
+        Guid currentUserId,
+        IReadOnlyCollection<Guid> followedAuthorIds,
+        CancellationToken cancellationToken)
     {
+        var priorityAuthorIds = followedAuthorIds
+            .Where(id => id != Guid.Empty)
+            .Append(currentUserId)
+            .Distinct()
+            .ToArray();
+
         var posts = await dbContext.Posts
             .AsNoTracking()
             .Where(post => !post.IsDeleted)
-            .OrderByDescending(post => post.CreatedAtUtc)
+            .OrderByDescending(post => priorityAuthorIds.Contains(post.AuthorId))
+            .ThenByDescending(post => post.CreatedAtUtc)
             .ToListAsync(cancellationToken);
 
         return posts.Select(ToDomain).ToArray();
