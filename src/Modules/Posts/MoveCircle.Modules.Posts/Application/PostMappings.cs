@@ -10,9 +10,17 @@ internal static class PostMappings
             post.Id,
             post.AuthorId,
             post.Body,
+            post.Visibility,
+            post.GroupId,
+            post.EventId,
             post.CreatedAtUtc,
             post.UpdatedAtUtc,
             post.IsDeleted,
-            isFavoredInFeed);
+            isFavoredInFeed,
+            [],
+            [],
+            [],
+            new PostEngagementSummaryResponse(0, 0, []),
+            null);
     }
 }

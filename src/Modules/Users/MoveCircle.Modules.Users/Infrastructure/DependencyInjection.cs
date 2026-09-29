@@ -29,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<IPasswordComplexityValidator, PasswordComplexityValidator>();
         services.AddScoped<IUserEmailSender, NoOpUserEmailSender>();
         services.AddScoped<IUserAccountService, UserAccountService>();
+        services.AddScoped<IUserProfileDetailsService, UserProfileDetailsService>();
         services.AddScoped<IUserProfileImageService, UserProfileImageService>();
         services.AddScoped<IUserSessionService, UserSessionService>();
         services.AddScoped<UserFollowService>();

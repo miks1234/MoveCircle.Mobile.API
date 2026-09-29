@@ -58,6 +58,9 @@ internal sealed class EfPostRepository : IPostRepository
             Id = post.Id,
             AuthorId = post.AuthorId,
             Body = post.Body,
+            Visibility = post.Visibility.ToString(),
+            GroupId = post.GroupId,
+            EventId = post.EventId,
             CreatedAtUtc = post.CreatedAtUtc,
             UpdatedAtUtc = post.UpdatedAtUtc,
             IsDeleted = post.IsDeleted
@@ -70,6 +73,9 @@ internal sealed class EfPostRepository : IPostRepository
             entity.Id,
             entity.AuthorId,
             entity.Body,
+            Enum.Parse<PostVisibility>(entity.Visibility),
+            entity.GroupId,
+            entity.EventId,
             entity.CreatedAtUtc,
             entity.UpdatedAtUtc,
             entity.IsDeleted);

@@ -15,10 +15,28 @@ internal sealed class PostConfiguration : IEntityTypeConfiguration<PostEntity>
             .IsRequired()
             .HasMaxLength(2000);
 
+        entity.Property(post => post.Visibility)
+            .IsRequired()
+            .HasMaxLength(40)
+            .HasDefaultValue("Public");
+
         entity.Property(post => post.IsDeleted)
             .HasDefaultValue(false);
 
         entity.HasIndex(post => new { post.AuthorId, post.CreatedAtUtc })
+            .IsDescending(false, true)
             .HasDatabaseName("IX_Posts_AuthorId_CreatedAtUtc");
+
+        entity.HasIndex(post => new { post.Visibility, post.CreatedAtUtc })
+            .IsDescending(false, true)
+            .HasDatabaseName("IX_Posts_Visibility_CreatedAtUtc");
+
+        entity.HasIndex(post => new { post.GroupId, post.CreatedAtUtc })
+            .IsDescending(false, true)
+            .HasDatabaseName("IX_Posts_GroupId_CreatedAtUtc");
+
+        entity.HasIndex(post => new { post.EventId, post.CreatedAtUtc })
+            .IsDescending(false, true)
+            .HasDatabaseName("IX_Posts_EventId_CreatedAtUtc");
     }
 }

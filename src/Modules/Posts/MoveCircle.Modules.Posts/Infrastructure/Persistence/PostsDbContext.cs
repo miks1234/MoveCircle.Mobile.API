@@ -12,6 +12,16 @@ public sealed class PostsDbContext : DbContext
 
     public DbSet<PostEntity> Posts => Set<PostEntity>();
 
+    public DbSet<PostCommentEntity> PostComments => Set<PostCommentEntity>();
+
+    public DbSet<PostReactionEntity> PostReactions => Set<PostReactionEntity>();
+
+    public DbSet<PostMediaEntity> PostMedia => Set<PostMediaEntity>();
+
+    public DbSet<PostMentionEntity> PostMentions => Set<PostMentionEntity>();
+
+    public DbSet<PostHashtagEntity> PostHashtags => Set<PostHashtagEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("posts");

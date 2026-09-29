@@ -25,6 +25,36 @@ internal sealed class UserAccountConfiguration : IEntityTypeConfiguration<UserAc
         entity.Property(user => user.PasswordHash)
             .HasMaxLength(1000);
 
+        entity.Property(user => user.Bio)
+            .HasMaxLength(500);
+
+        entity.Property(user => user.BroadLocation)
+            .HasMaxLength(120);
+
+        entity.Property(user => user.PreferredActivitiesJson)
+            .HasMaxLength(1000);
+
+        entity.Property(user => user.Pace)
+            .HasMaxLength(80);
+
+        entity.Property(user => user.SkillLevel)
+            .HasMaxLength(80);
+
+        entity.Property(user => user.ShowBio)
+            .HasDefaultValue(true);
+
+        entity.Property(user => user.ShowBroadLocation)
+            .HasDefaultValue(false);
+
+        entity.Property(user => user.ShowPreferredActivities)
+            .HasDefaultValue(true);
+
+        entity.Property(user => user.ShowPace)
+            .HasDefaultValue(false);
+
+        entity.Property(user => user.ShowSkillLevel)
+            .HasDefaultValue(false);
+
         entity.Property(user => user.ProfileImageBlobName)
             .HasMaxLength(500);
 

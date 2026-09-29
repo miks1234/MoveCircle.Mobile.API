@@ -30,12 +30,15 @@ public static class UsersModule
         users.MapPut("/me/profile-image", UploadMyProfileImageAsync)
             .Accepts<IFormFile>("multipart/form-data")
             .DisableAntiforgery();
+        users.MapGet("/me/profile", GetMyProfileAsync);
+        users.MapPut("/me/profile", UpdateMyProfileAsync);
         users.MapGet("/me/profile-image", GetMyProfileImageAsync);
         users.MapGet("/me/followers", ListMyFollowersAsync);
         users.MapGet("/me/following", ListMyFollowingAsync);
         users.MapPost("/me/following/{followedUserId:guid}", FollowAsync);
         users.MapDelete("/me/following/{followedUserId:guid}", UnfollowAsync);
         users.MapGet("/me/relationship", GetMyRelationshipSummaryAsync);
+        users.MapGet("/{id:guid}/profile", GetProfileAsync);
         users.MapGet("/{id:guid}/profile-image", GetProfileImageAsync);
         users.MapGet("/{id:guid}/followers", ListFollowersAsync);
         users.MapGet("/{id:guid}/following", ListFollowingAsync);
@@ -101,7 +104,58 @@ public static class UsersModule
         IUserAccountService service,
         CancellationToken cancellationToken)
     {
-        return await ExecuteAsync(() => service.ConfirmEmailAsync(request, cancellationToken));
+            return await ExecuteAsync(() => service.ConfirmEmailAsync(request, cancellationToken));
+    }
+
+    private static async Task<IResult> GetMyProfileAsync(
+        ClaimsPrincipal user,
+        IUserProfileDetailsService service,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var profile = await service.GetAsync(userId, userId, cancellationToken);
+        return profile is null ? Results.NotFound() : Results.Ok(profile);
+    }
+
+    private static async Task<IResult> UpdateMyProfileAsync(
+        UpdateUserProfileRequest request,
+        ClaimsPrincipal user,
+        IUserProfileDetailsService service,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        try
+        {
+            var profile = await service.UpdateAsync(userId, request, cancellationToken);
+            return profile is null ? Results.NotFound() : Results.Ok(profile);
+        }
+        catch (UserAccountException exception)
+        {
+            return ToUserAccountProblem(exception);
+        }
+    }
+
+    private static async Task<IResult> GetProfileAsync(
+        Guid id,
+        ClaimsPrincipal user,
+        IUserProfileDetailsService service,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(user, out var userId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var profile = await service.GetAsync(userId, id, cancellationToken);
+        return profile is null ? Results.NotFound() : Results.Ok(profile);
     }
 
     private static async Task<IResult> UploadMyProfileImageAsync(
@@ -350,25 +404,9 @@ public static class UsersModule
         {
             return Results.Ok(await action());
         }
-        catch (UserAccountException exception) when (exception.StatusCode == StatusCodes.Status400BadRequest)
-        {
-            return Results.ValidationProblem(new Dictionary<string, string[]>
-            {
-                [exception.ErrorKey] = exception.Errors.ToArray()
-            });
-        }
         catch (UserAccountException exception)
         {
-            return Results.Problem(
-                title: exception.Message,
-                statusCode: exception.StatusCode,
-                extensions: new Dictionary<string, object?>
-                {
-                    ["errors"] = new Dictionary<string, string[]>
-                    {
-                        [exception.ErrorKey] = exception.Errors.ToArray()
-                    }
-                });
+            return ToUserAccountProblem(exception);
         }
     }
 
@@ -390,5 +428,27 @@ public static class UsersModule
         {
             ["followedUserId"] = ["A user cannot follow themselves."]
         });
+    }
+
+    private static IResult ToUserAccountProblem(UserAccountException exception)
+    {
+        if (exception.StatusCode == StatusCodes.Status400BadRequest)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [exception.ErrorKey] = exception.Errors.ToArray()
+            });
+        }
+
+        return Results.Problem(
+            title: exception.Message,
+            statusCode: exception.StatusCode,
+            extensions: new Dictionary<string, object?>
+            {
+                ["errors"] = new Dictionary<string, string[]>
+                {
+                    [exception.ErrorKey] = exception.Errors.ToArray()
+                }
+            });
     }
 }

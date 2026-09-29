@@ -20,6 +20,26 @@ public sealed class UserAccountEntity
 
     public DateTimeOffset? LastSignedInAtUtc { get; set; }
 
+    public string? Bio { get; set; }
+
+    public string? BroadLocation { get; set; }
+
+    public string? PreferredActivitiesJson { get; set; }
+
+    public string? Pace { get; set; }
+
+    public string? SkillLevel { get; set; }
+
+    public bool ShowBio { get; set; } = true;
+
+    public bool ShowBroadLocation { get; set; }
+
+    public bool ShowPreferredActivities { get; set; } = true;
+
+    public bool ShowPace { get; set; }
+
+    public bool ShowSkillLevel { get; set; }
+
     public string? ProfileImageBlobName { get; set; }
 
     public string? ProfileImageFileName { get; set; }

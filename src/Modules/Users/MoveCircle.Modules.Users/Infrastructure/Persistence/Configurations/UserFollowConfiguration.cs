@@ -8,7 +8,12 @@ internal sealed class UserFollowConfiguration : IEntityTypeConfiguration<UserFol
 {
     public void Configure(EntityTypeBuilder<UserFollowEntity> entity)
     {
-        entity.ToTable("UserFollows");
+        entity.ToTable("UserFollows", table =>
+        {
+            table.HasCheckConstraint(
+                "CK_UserFollows_CannotFollowSelf",
+                "[FollowerUserId] <> [FollowedUserId]");
+        });
         entity.HasKey(follow => new { follow.FollowerUserId, follow.FollowedUserId });
 
         entity.HasOne(follow => follow.Follower)

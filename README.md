@@ -84,6 +84,9 @@ You can also browse to `http://localhost:5153/docs`, which redirects to Swagger 
 - `POST /api/v1/users/password-reset/confirm`
 - `POST /api/v1/users/email-confirmation/request`
 - `POST /api/v1/users/email-confirmation/confirm`
+- `GET /api/v1/users/me/profile`
+- `PUT /api/v1/users/me/profile`
+- `GET /api/v1/users/{id}/profile`
 - `PUT /api/v1/users/me/profile-image`
 - `GET /api/v1/users/me/profile-image`
 - `GET /api/v1/users/{id}/profile-image`
@@ -104,6 +107,28 @@ For local testing, sign-up returns the `setPasswordToken` and setup URL that a S
 
 Password rules are configured under `Users:Password` in appsettings.
 
+Profiles support public profile details without storing precise home coordinates. `broadLocation` is intended for city/suburb-level values such as `Cape Town`, `Strand`, or `Somerset West`. Users can choose whether profile fields such as bio, broad location, preferred activities, pace, and skill level are visible to other signed-in users.
+
+Example profile update:
+
+```json
+{
+  "displayName": "Sam Runner",
+  "bio": "Trail runs before coffee.",
+  "broadLocation": "Somerset West",
+  "preferredActivities": ["Running", "Hiking"],
+  "pace": "5:30 min/km easy pace",
+  "skillLevel": "Intermediate",
+  "visibility": {
+    "showBio": true,
+    "showBroadLocation": true,
+    "showPreferredActivities": true,
+    "showPace": false,
+    "showSkillLevel": true
+  }
+}
+```
+
 Users can follow each other independently of group membership. Follow/unfollow reads the acting user from the bearer token; `followedUserId` is the other user being followed. The relationship endpoint returns follower/following counts plus whether the current signed-in user follows the target user and whether the target user follows them.
 
 ## Authentication
@@ -117,8 +142,32 @@ The API applies a global fixed-window rate limit of 120 requests per minute per 
 - `GET /api/v1/posts`
 - `GET /api/v1/posts/{id}`
 - `POST /api/v1/posts`
+- `GET /api/v1/posts/{id}/comments`
+- `POST /api/v1/posts/{id}/comments`
+- `PUT /api/v1/posts/{id}/reaction`
+- `DELETE /api/v1/posts/{id}/reaction`
+- `GET /api/v1/posts/{id}/media`
+- `POST /api/v1/posts/{id}/media`
+- `GET /api/v1/posts/{id}/media/{mediaId}`
 
 `GET /api/v1/posts` is the signed-in user's feed. Posts from the current user and people they follow are ordered ahead of the general newest-first stream, and the response marks those posts with `isFavoredInFeed`.
+
+Posts support `Public`, `Followers`, `Group`, and `Event` visibility. Followers posts are visible to users who follow the author. Group posts require an active group membership, and event posts require organizer or accepted participant access. Post media accepts the same image/video types as event media.
+
+Example post:
+
+```json
+{
+  "body": "Easy morning run from the beach #running",
+  "visibility": "Group",
+  "groupId": "00000000-0000-0000-0000-000000000000",
+  "eventId": null,
+  "mentionedUserIds": [],
+  "hashtags": ["coffee-run"]
+}
+```
+
+Reactions are currently `Like`, `Love`, `Cheer`, and `Support`.
 
 ## Events API
 

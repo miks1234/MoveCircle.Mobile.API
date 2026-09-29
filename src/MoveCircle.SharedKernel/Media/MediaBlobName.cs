@@ -16,4 +16,9 @@ public static class MediaBlobName
     {
         return $"events/{eventId:N}/media/{mediaId:N}{extension}";
     }
+
+    public static string PostMedia(Guid postId, Guid mediaId, string extension)
+    {
+        return $"posts/{postId:N}/media/{mediaId:N}{extension}";
+    }
 }
